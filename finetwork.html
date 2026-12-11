@@ -1,0 +1,2637 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finetwork · Panel Ejecutivo y Ventas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --navy:#000000;
+  --navy-800:#150033;
+  --blue:#5F0AFF;
+  --blue-600:#4B08CC;
+  --blue-100:#F0E6FF;
+  --sky:#F7F5FC;
+  --gray-50:#F7F9FB;
+  --gray-100:#EEF1F5;
+  --gray-200:#E3E8EF;
+  --gray-300:#D3DAE3;
+  --gray-500:#8A94A3;
+  --gray-600:#66707E;
+  --ink:#1B2430;
+  --green:#1E9E5A;
+  --green-bg:#E7F6ED;
+  --amber:#D98A1F;
+  --amber-bg:#FCF1DD;
+  --red:#D6483C;
+  --red-bg:#FBEAE8;
+  --radius:10px;
+  --shadow:0 1px 2px rgba(10,37,64,0.06), 0 1px 8px rgba(10,37,64,0.05);
+  --font-display:'Space Grotesk',sans-serif;
+  --font-body:'Inter',sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:var(--font-body);
+  background:var(--gray-50);
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--blue-100);}
+button{font-family:inherit;}
+.app{min-height:100vh;display:flex;flex-direction:column;}
+
+/* ---------- TOP BAR ---------- */
+.topbar{
+  background:linear-gradient(135deg,var(--navy) 0%,var(--navy-800) 100%);
+  color:#fff;
+  padding:18px 28px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+  flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:14px;}
+.brand-mark{
+  width:40px;height:40px;border-radius:9px;
+  background:linear-gradient(135deg,#9B5CFF,#5F0AFF);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-weight:700;font-size:15px;color:#fff;
+  flex-shrink:0;
+  box-shadow:0 2px 10px rgba(31,111,231,0.45);
+}
+.brand-text h1{
+  font-family:var(--font-display);font-size:19px;font-weight:600;margin:0;letter-spacing:0.2px;
+}
+.brand-text p{margin:2px 0 0;font-size:12.5px;color:#B9C7DC;}
+.topbar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.meta-pill{
+  font-size:12px;color:#CFDBEC;background:rgba(255,255,255,0.08);
+  padding:6px 12px;border-radius:20px;border:1px solid rgba(255,255,255,0.12);
+  display:flex;align-items:center;gap:6px;white-space:nowrap;
+}
+.dot{width:7px;height:7px;border-radius:50%;background:#4ADE80;flex-shrink:0;}
+.btn{
+  border:none;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:600;
+  cursor:pointer;transition:transform .12s ease, box-shadow .12s ease;
+  display:inline-flex;align-items:center;gap:7px;
+}
+.btn:active{transform:scale(0.97);}
+.btn-primary{background:#fff;color:var(--navy);}
+.btn-primary:hover{box-shadow:0 3px 14px rgba(255,255,255,0.25);}
+.btn-ghost{background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.18);}
+.btn-ghost:hover{background:rgba(255,255,255,0.16);}
+#fileInput{display:none;}
+
+/* ---------- NAV ---------- */
+.subnav{
+  background:#fff;border-bottom:1px solid var(--gray-200);
+  display:flex;gap:4px;padding:0 24px;overflow-x:auto;
+  position:sticky;top:0;z-index:30;
+}
+.subnav a{
+  font-size:13px;font-weight:600;color:var(--gray-600);text-decoration:none;
+  padding:14px 14px 12px;border-bottom:2.5px solid transparent;white-space:nowrap;
+}
+.subnav a:hover{color:var(--blue);}
+.subnav a.active{color:var(--blue);border-bottom-color:var(--blue);}
+
+/* ---------- FILTER BAR ---------- */
+.filterbar{
+  background:#fff;border-bottom:1px solid var(--gray-200);
+  padding:14px 24px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;
+  position:sticky;top:41px;z-index:29;
+  box-shadow:0 1px 0 rgba(10,37,64,0.02);
+}
+.field{display:flex;flex-direction:column;gap:4px;}
+.field label{font-size:10.5px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:0.5px;}
+.field select, .field input[type=date]{
+  border:1px solid var(--gray-300);border-radius:7px;padding:7px 10px;font-size:13px;
+  background:#fff;color:var(--ink);min-width:96px;font-family:inherit;
+}
+.multiselect{position:relative;}
+.multiselect-btn{
+  border:1px solid var(--gray-300);border-radius:7px;padding:7px 10px;font-size:13px;
+  background:#fff;color:var(--ink);cursor:pointer;min-width:140px;text-align:left;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.multiselect-btn:hover{border-color:var(--blue);}
+.multiselect-panel{
+  position:absolute;top:calc(100% + 6px);left:0;background:#fff;border:1px solid var(--gray-200);
+  border-radius:8px;box-shadow:var(--shadow);padding:8px;min-width:220px;max-height:260px;overflow:auto;
+  z-index:50;display:none;
+}
+.multiselect-panel.open{display:block;}
+.multiselect-panel label{
+  display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:500;color:var(--ink);
+  padding:5px 6px;border-radius:5px;cursor:pointer;text-transform:none;letter-spacing:0;
+}
+.multiselect-panel label:hover{background:var(--gray-100);}
+.multiselect-panel .msact{display:flex;gap:8px;padding:4px 6px 8px;border-bottom:1px solid var(--gray-100);margin-bottom:4px;}
+.msact button{background:none;border:none;color:var(--blue);font-size:11.5px;font-weight:700;cursor:pointer;padding:0;}
+.filter-reset{
+  background:none;border:1px dashed var(--gray-300);color:var(--gray-600);border-radius:7px;
+  padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer;
+}
+.filter-reset:hover{border-color:var(--red);color:var(--red);}
+.goals-toggle{
+  margin-left:auto;background:var(--blue-100);color:var(--blue-600);border:1px solid #CFE0F9;
+  border-radius:7px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer;
+  display:flex;align-items:center;gap:6px;
+}
+.goals-toggle:hover{background:#DCEAFB;}
+
+.goals-panel{
+  background:var(--sky);border-bottom:1px solid var(--gray-200);padding:16px 24px;
+  display:none;gap:20px;flex-wrap:wrap;align-items:flex-end;
+}
+.goals-panel.open{display:flex;}
+.goals-panel .field input[type=number]{
+  border:1px solid var(--gray-300);border-radius:7px;padding:7px 10px;font-size:13px;width:110px;font-family:inherit;
+}
+.goals-note{font-size:11.5px;color:var(--gray-600);max-width:260px;line-height:1.5;}
+
+/* ---------- MAIN ---------- */
+main{padding:22px 24px 60px;max-width:1520px;margin:0 auto;width:100%;}
+.section{scroll-margin-top:100px;margin-bottom:44px;}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;}
+.section-head h2{font-family:var(--font-display);font-size:18px;font-weight:600;margin:0;color:var(--navy);}
+.section-head .sub{font-size:12.5px;color:var(--gray-600);}
+.card{
+  background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius);
+  box-shadow:var(--shadow);
+}
+
+/* ---------- KPI GRID ---------- */
+.kpi-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:14px;}
+@media (max-width:1400px){.kpi-grid{grid-template-columns:repeat(4,1fr);}}
+@media (max-width:820px){.kpi-grid{grid-template-columns:repeat(2,1fr);}}
+.kpi{
+  background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius);
+  padding:16px 16px 14px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+}
+.kpi .label{font-size:11px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:8px;}
+.kpi .value{font-family:var(--font-display);font-size:24px;font-weight:700;color:var(--navy);line-height:1.1;}
+.kpi .value small{font-size:13px;font-weight:600;color:var(--gray-500);}
+.kpi .foot{font-size:11.5px;color:var(--gray-600);margin-top:6px;}
+.kpi .name{font-size:13px;font-weight:700;color:var(--navy);margin-top:2px;}
+.kpi.accent{background:linear-gradient(160deg,var(--navy) 0%,var(--navy-800) 100%);border-color:transparent;}
+.kpi.accent .label{color:#9FB3CC;}
+.kpi.accent .value{color:#fff;}
+.kpi.accent .foot{color:#B9C7DC;}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;
+  padding:3px 9px;border-radius:20px;
+}
+.badge.green{background:var(--green-bg);color:var(--green);}
+.badge.amber{background:var(--amber-bg);color:var(--amber);}
+.badge.red{background:var(--red-bg);color:var(--red);}
+
+/* ---------- TABLE ---------- */
+.table-wrap{overflow-x:auto;border-radius:var(--radius);}
+table{width:100%;border-collapse:collapse;font-size:13px;background:#fff;}
+thead th{
+  text-align:left;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;
+  color:var(--gray-500);padding:11px 14px;border-bottom:1px solid var(--gray-200);
+  background:var(--gray-50);white-space:nowrap;cursor:pointer;user-select:none;position:sticky;top:0;
+}
+thead th:hover{color:var(--blue);}
+thead th.sorted{color:var(--blue);}
+thead th .arrow{font-size:9px;margin-left:3px;opacity:0.7;}
+tbody td{padding:10px 14px;border-bottom:1px solid var(--gray-100);white-space:nowrap;color:var(--ink);}
+tbody tr:hover{background:var(--gray-50);}
+tbody tr:last-child td{border-bottom:none;}
+.rank-num{
+  display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;
+  border-radius:6px;font-weight:700;font-size:11.5px;background:var(--gray-100);color:var(--gray-600);
+}
+.rank-num.top1{background:#FCEFC2;color:#9A6B00;}
+.rank-num.top2{background:#E9EDF3;color:#54606F;}
+.rank-num.top3{background:#F3E0D2;color:#8A4E24;}
+.agent-name{font-weight:600;color:var(--navy);}
+.agent-sub{font-size:11px;color:var(--gray-500);}
+.bar-cell{display:flex;align-items:center;gap:8px;min-width:150px;}
+.bar-track{flex:1;height:6px;background:var(--gray-100);border-radius:4px;overflow:hidden;min-width:60px;}
+.bar-fill{height:100%;border-radius:4px;background:var(--blue);}
+.semaforo{width:10px;height:10px;border-radius:50%;display:inline-block;}
+.semaforo.green{background:var(--green);}
+.semaforo.amber{background:var(--amber);}
+.semaforo.red{background:var(--red);}
+.spark{display:block;}
+
+/* ---------- GRID LAYOUTS ---------- */
+.grid-2{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;}
+@media (max-width:1100px){.grid-2{grid-template-columns:1fr;}}
+.chart-card{padding:18px 18px 10px;}
+.chart-card h3{font-family:var(--font-display);font-size:14px;font-weight:600;margin:0 0 2px;color:var(--navy);}
+.chart-card .chsub{font-size:11.5px;color:var(--gray-600);margin-bottom:10px;}
+.chart-holder{position:relative;height:260px;}
+.chart-holder.tall{height:320px;}
+
+/* ---------- HEATMAP ---------- */
+.heatmap-scroll{overflow:auto;border-radius:var(--radius);border:1px solid var(--gray-200);background:#fff;}
+.heatmap{border-collapse:separate;border-spacing:3px;font-size:11.5px;}
+.heatmap th{position:sticky;top:0;background:#fff;z-index:2;font-weight:700;color:var(--gray-600);padding:4px 6px;font-size:10.5px;}
+.heatmap th.rowlabel-head{left:0;z-index:3;text-align:left;}
+.heatmap td.rowlabel{
+  position:sticky;left:0;background:#fff;z-index:1;text-align:left;font-weight:600;color:var(--navy);
+  padding:6px 12px 6px 6px;border-right:1px solid var(--gray-200);white-space:nowrap;font-size:12px;
+}
+.heatmap td.cell{
+  width:56px;height:34px;text-align:center;border-radius:6px;font-weight:700;color:#fff;
+  font-variant-numeric:tabular-nums;
+}
+.heatmap td.cell.empty{background:var(--gray-100)!important;color:var(--gray-400);font-weight:400;}
+.legend{display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--gray-600);margin-top:12px;flex-wrap:wrap;}
+.legend .lg-swatch{width:14px;height:14px;border-radius:3px;display:inline-block;vertical-align:middle;margin-right:4px;}
+.legend-scale{display:flex;height:10px;width:160px;border-radius:5px;overflow:hidden;}
+
+/* ---------- MISC ---------- */
+.two-col-kpi{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.mini-stat{background:var(--gray-50);border-radius:8px;padding:10px 12px;}
+.mini-stat .l{font-size:10.5px;font-weight:700;color:var(--gray-500);text-transform:uppercase;}
+.mini-stat .v{font-family:var(--font-display);font-size:17px;font-weight:700;color:var(--navy);margin-top:2px;}
+.empty-state{padding:40px 20px;text-align:center;color:var(--gray-500);font-size:13.5px;}
+.warning-banner{
+  background:var(--amber-bg);border:1px solid #F2D79A;color:#8A5D0E;border-radius:8px;
+  padding:10px 14px;font-size:12.5px;margin-bottom:16px;display:none;gap:8px;align-items:flex-start;
+}
+.warning-banner.show{display:flex;}
+footer{padding:18px 24px 30px;text-align:center;font-size:11.5px;color:var(--gray-500);}
+.tag{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:5px;background:var(--gray-100);color:var(--gray-600);}
+.tag.antiguo{background:var(--blue-100);color:var(--blue-600);}
+.tag.nuevo{background:var(--green-bg);color:var(--green);}
+.tag.q1{background:var(--green-bg);color:var(--green);}
+.tag.q2{background:var(--blue-100);color:var(--blue-600);}
+.tag.q3{background:var(--amber-bg);color:var(--amber);}
+.tag.q4{background:var(--red-bg);color:var(--red);}
+::-webkit-scrollbar{height:8px;width:8px;}
+::-webkit-scrollbar-thumb{background:var(--gray-300);border-radius:8px;}
+::-webkit-scrollbar-track{background:transparent;}
+@media (max-width:700px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr);}
+  .topbar{padding:14px 16px;}
+  main{padding:16px 14px 50px;}
+  .filterbar{padding:12px 16px;}
+}
+
+</style>
+<script>window.PD_NATIVE="day"</script>
+<style id="fx-style">
+/* ===== Fondo animado + modo día/noche ===== */
+html{background:var(--bg)}body{background:transparent!important}
+html.embedded,html.embedded body{background:transparent!important}
+#fx,#fx-aura{position:fixed;inset:0;pointer-events:none;z-index:-1}
+#fx-aura{overflow:hidden}
+#fx-aura i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.6;will-change:transform}
+#fx-aura i:nth-child(1){width:48vw;height:48vw;left:-12vw;top:-16vw;background:radial-gradient(circle,rgba(56,189,248,.30),transparent 65%);animation:fxa 26s ease-in-out infinite alternate}
+#fx-aura i:nth-child(2){width:42vw;height:42vw;right:-10vw;top:18vh;background:radial-gradient(circle,rgba(139,92,246,.30),transparent 65%);animation:fxb 32s ease-in-out infinite alternate}
+#fx-aura i:nth-child(3){width:52vw;height:52vw;left:24vw;bottom:-28vw;background:radial-gradient(circle,rgba(20,184,166,.20),transparent 65%);animation:fxa 40s ease-in-out infinite alternate-reverse}
+@keyframes fxa{to{transform:translate(8vw,7vh) scale(1.12)}}
+@keyframes fxb{to{transform:translate(-8vw,-9vh) scale(1.08)}}
+[data-theme=day] #fx-aura i{opacity:.45}
+[data-theme=day] #fx-aura i:nth-child(2){background:radial-gradient(circle,rgba(99,102,241,.22),transparent 65%)}
+@media (prefers-reduced-motion:reduce){#fx-aura i{animation:none}}
+.thm-btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--thm-bd);background:var(--thm-bg);color:var(--thm-tx);border-radius:999px;padding:4px 12px 4px 4px;min-height:38px;cursor:pointer;font:700 12.5px/1 inherit;font-family:inherit}
+.thm-btn .thm-k{position:relative;width:44px;height:26px;border-radius:999px;background:linear-gradient(90deg,#1e293b,#312e81);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);transition:background .3s}
+.thm-btn .thm-k::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#E2E8F0;box-shadow:inset -6px -2px 0 0 #94A3B8;transition:transform .3s,background .3s,box-shadow .3s}
+.thm-btn[aria-pressed=true] .thm-k{background:linear-gradient(90deg,#7dd3fc,#fbbf24)}
+.thm-btn[aria-pressed=true] .thm-k::after{transform:translateX(18px);background:#FDE047;box-shadow:0 0 10px #FACC15}
+.thm-btn:focus-visible{outline:2px solid #38BDF8;outline-offset:2px}
+html.embedded .thm-btn{display:none}
+:root{--thm-bd:rgba(255,255,255,.16);--thm-bg:rgba(255,255,255,.05);--thm-tx:#E2E8F0}
+[data-theme=day]{--thm-bd:rgba(15,23,42,.16);--thm-bg:rgba(255,255,255,.8);--thm-tx:#0F172A}
+@media print{#fx,#fx-aura,.thm-btn{display:none!important}}
+
+/* Rendimiento dentro del panel: sin desenfoques sobre la animación */
+html.embedded *,html.embedded *::before,html.embedded *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+
+.pd-atc{position:relative}
+.pd-atc.pd-ok,.pd-atc.pd-warn,.pd-atc.pd-bad{border-width:1.5px!important;border-style:solid!important}
+.pd-atc.pd-ok{border-color:#22C55E!important;box-shadow:0 0 0 1px rgba(34,197,94,.15),0 0 22px rgba(34,197,94,.18)!important}
+.pd-atc.pd-warn{border-color:#F5C518!important;box-shadow:0 0 0 1px rgba(245,197,24,.15),0 0 22px rgba(245,197,24,.16)!important}
+.pd-atc.pd-bad{border-color:#EF4444!important;box-shadow:0 0 0 1px rgba(239,68,68,.15),0 0 22px rgba(239,68,68,.18)!important}
+.pd-obj{position:absolute;top:12px;right:12px;font-size:10px;font-weight:800;letter-spacing:.5px;padding:2px 7px;border-radius:6px;background:rgba(127,140,160,.16);color:inherit;opacity:.85}
+.pd-atc .label,.pd-atc .pd-l{padding-right:78px}
+.pd-gw{display:flex;justify-content:center;margin:2px 0 -4px}
+.pd-g{width:100%;max-width:170px;height:auto}
+.pd-gn{stroke:#fff}.pd-gc{stroke:#fff}.pd-gt{fill:#7E8999;font-size:10px;font-family:Inter,sans-serif}
+html[data-theme=day] .pd-gn,html[data-theme=day] .pd-gc{stroke:#0F172A}
+.pd-vc{text-align:center}
+.pd-cum{display:inline-block;margin-top:6px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px}
+.pd-cum.pd-ok{background:rgba(34,197,94,.15);color:#22C55E}.pd-cum.pd-warn{background:rgba(245,197,24,.15);color:#D4A20C}.pd-cum.pd-bad{background:rgba(239,68,68,.15);color:#EF4444}
+html[data-theme=day] .pd-cum.pd-ok{color:#15803D}html[data-theme=day] .pd-cum.pd-bad{color:#B91C1C}html[data-theme=day] .pd-cum.pd-warn{color:#92400E}
+.pd-atc.pd-ok .value,.pd-atc.pd-ok .pd-v{color:#22C55E!important}.pd-atc.pd-warn .value,.pd-atc.pd-warn .pd-v{color:#F5C518!important}.pd-atc.pd-bad .value,.pd-atc.pd-bad .pd-v{color:#EF4444!important}
+html[data-theme=day] .pd-atc.pd-ok .value,html[data-theme=day] .pd-atc.pd-ok .pd-v{color:#15803D!important}html[data-theme=day] .pd-atc.pd-warn .value,html[data-theme=day] .pd-atc.pd-warn .pd-v{color:#B45309!important}html[data-theme=day] .pd-atc.pd-bad .value,html[data-theme=day] .pd-atc.pd-bad .pd-v{color:#DC2626!important}
+.pd-atc-sec{margin:0 0 26px}
+.pd-atc-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.pd-atc-h h2{display:flex;align-items:center;gap:10px;margin:0;font-family:'Space Grotesk','Inter',sans-serif;font-size:18px;font-weight:600}
+.pd-atc-h h2::before{content:'';width:4px;height:18px;border-radius:2px;background:var(--pd-acc,#E57200);box-shadow:0 0 12px var(--pd-acc,#E57200)}
+.pd-atc-h span{font-size:12px;opacity:.7}
+html[data-theme=night] .pd-atc-h h2{color:#F1F5FB}html[data-theme=day] .pd-atc-h h2{color:#0F172A}
+@media print{.pd-atc-sec{display:none}}
+.pd-hide{display:none!important}
+#pd-lvsw{display:flex;gap:6px;margin:6px 14px 6px 0;padding:4px;border-radius:12px;background:rgba(127,140,160,.10);border:1px solid rgba(127,140,160,.22);flex-shrink:0}
+#pd-lvsw button{border:0;background:none;border-radius:9px;padding:6px 12px;cursor:pointer;text-align:left;color:inherit;min-height:40px}
+#pd-lvsw b{display:block;font-size:12.5px;font-weight:800;white-space:nowrap}
+#pd-lvsw span{display:block;font-size:10.5px;opacity:.65;white-space:nowrap}
+#pd-lvsw button.on{background:var(--pd-acc,#8B5CFF);color:#fff;box-shadow:0 0 16px color-mix(in srgb,var(--pd-acc,#8B5CFF) 45%,transparent)}
+.subnav{align-items:center}
+
+html[data-theme=day] .kpi.accent.pd-atc{background:rgba(255,255,255,.96)!important;box-shadow:0 8px 22px rgba(15,23,42,.08)!important}
+html[data-theme=day] .kpi.accent.pd-atc .label,html[data-theme=day] .kpi.accent.pd-atc .pd-l,html[data-theme=day] .kpi.accent.pd-atc .foot,html[data-theme=day] .kpi.accent.pd-atc .pd-obj{color:#334155!important}
+html[data-theme=day] .pd-gt{fill:#64748B}
+
+html[data-theme=night]{--bg:#050A14}html[data-theme=day]{--bg:#EEF2F7}
+</style>
+<script>(function(){
+var KEY='pd-theme',root=document.documentElement,embedded=false;
+try{embedded=window.self!==window.top}catch(e){embedded=true}
+function rd(){try{return localStorage.getItem(KEY)}catch(e){return null}}
+function wr(v){try{localStorage.setItem(KEY,v)}catch(e){}}
+var theme=rd()==='day'?'day':'night';root.setAttribute('data-theme',theme);if(embedded)root.classList.add('embedded');
+function sync(){var bs=document.querySelectorAll('.thm-btn');for(var i=0;i<bs.length;i++){bs[i].setAttribute('aria-pressed',theme==='day'?'true':'false');bs[i].setAttribute('title',theme==='day'?'Cambiar a modo noche':'Cambiar a modo día');var l=bs[i].querySelector('.thm-l');if(l)l.textContent=theme==='day'?'Día':'Noche'}}
+function send(f){try{f.contentWindow.postMessage({pdTheme:theme},'*')}catch(e){}}
+function apply(t,quiet){if(t!=='day'&&t!=='night')return;var ch=t!==theme;theme=t;root.setAttribute('data-theme',t);wr(t);sync();
+  var fs=document.querySelectorAll('iframe');for(var i=0;i<fs.length;i++)send(fs[i]);
+  if(ch&&!quiet){try{window.dispatchEvent(new CustomEvent('pdtheme',{detail:t}))}catch(e){}}}
+window.PDTheme={get:function(){return theme},set:apply,toggle:function(){apply(theme==='day'?'night':'day')}};
+window.addEventListener('message',function(e){if(e.data&&e.data.pdTheme)apply(e.data.pdTheme)});
+window.addEventListener('storage',function(e){if(e.key===KEY&&e.newValue)apply(e.newValue)});
+document.addEventListener('load',function(e){if(e.target&&e.target.tagName==='IFRAME')send(e.target)},true);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.thm-btn');if(b){e.preventDefault();window.PDTheme.toggle()}});
+function boot(){sync();if(embedded)return;
+  var au=document.createElement('div');au.id='fx-aura';au.setAttribute('aria-hidden','true');au.innerHTML='<i></i><i></i><i></i>';
+  var c=document.createElement('canvas');c.id='fx';c.setAttribute('aria-hidden','true');
+  document.body.insertBefore(c,document.body.firstChild);document.body.insertBefore(au,document.body.firstChild);
+  var x=c.getContext('2d'),W=0,H=0,P=[],dpr=Math.min(window.devicePixelRatio||1,1.5),M={x:-1e4,y:-1e4},raf=0,last=0;
+  var rm=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+  var PAL={night:{a:'56,189,248',b:'139,92,246',ln:.20,dt:.85},day:{a:'37,99,235',b:'14,116,144',ln:.16,dt:.6}};
+  function size(){W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;c.style.width=W+'px';c.style.height=H+'px';x.setTransform(dpr,0,0,dpr,0,0);
+    var n=Math.round(Math.min(120,Math.max(36,W*H/15000)));
+    while(P.length<n)P.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.32,vy:(Math.random()-.5)*.32,r:Math.random()*1.7+.5,h:Math.random()});P.length=n;}
+  function draw(t){var p=PAL[theme],D=150,D2=D*D,i,j,a,b,dx,dy,d,k,col,mv=!rm.matches;x.clearRect(0,0,W,H);
+    for(i=0;i<P.length;i++){a=P[i];if(mv){a.x+=a.vx;a.y+=a.vy;if(a.x<-20)a.x=W+20;else if(a.x>W+20)a.x=-20;if(a.y<-20)a.y=H+20;else if(a.y>H+20)a.y=-20}}
+    for(i=0;i<P.length;i++){a=P[i];col=a.h<.55?p.a:p.b;
+      for(j=i+1;j<P.length;j++){b=P[j];dx=a.x-b.x;dy=a.y-b.y;d=dx*dx+dy*dy;if(d<D2){k=1-Math.sqrt(d)/D;x.strokeStyle='rgba('+col+','+(k*p.ln).toFixed(3)+')';x.lineWidth=.4+k*.8;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke()}}
+      dx=a.x-M.x;dy=a.y-M.y;d=dx*dx+dy*dy;if(d<40000){k=1-Math.sqrt(d)/200;x.strokeStyle='rgba('+p.a+','+(k*p.ln*2.2).toFixed(3)+')';x.lineWidth=.6;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(M.x,M.y);x.stroke()}}
+    for(i=0;i<P.length;i++){a=P[i];col=a.h<.55?p.a:p.b;k=.55+.45*Math.sin(t/1100+a.h*30);
+      x.fillStyle='rgba('+col+','+(p.dt*k).toFixed(3)+')';x.beginPath();x.arc(a.x,a.y,a.r,0,6.2832);x.fill();
+      if(a.r>1.7){x.fillStyle='rgba('+col+','+(.10*k).toFixed(3)+')';x.beginPath();x.arc(a.x,a.y,a.r*5,0,6.2832);x.fill()}}}
+  var paused=false;window.PDFx={pause:function(){paused=true;c.style.opacity='.55'},resume:function(){if(!paused)return;paused=false;c.style.opacity='';start()}};
+  function loop(t){raf=0;if(document.hidden||paused)return;if(t-last>=33){last=t;draw(t)}if(!rm.matches)raf=requestAnimationFrame(loop)}
+  function start(){if(!raf)raf=requestAnimationFrame(loop)}
+  size();start();
+  var to;addEventListener('resize',function(){clearTimeout(to);to=setTimeout(function(){size();draw(performance.now())},120)});
+  addEventListener('mousemove',function(e){M.x=e.clientX;M.y=e.clientY},{passive:true});
+  document.addEventListener('mouseleave',function(){M.x=M.y=-1e4});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)start()});
+  window.addEventListener('pdtheme',function(){draw(performance.now())});
+  if(rm.addEventListener)rm.addEventListener('change',start);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+</script>
+<script id="pd-skin">(function(){
+var NATIVE=window.PD_NATIVE||'night',root=document.documentElement;
+var CP=/^(color|background-color|background-image|border-(top|right|bottom|left)-color|outline-color|fill|stroke|caret-color|column-rule-color|text-decoration-color)$/;
+var TOK=/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|\bwhite\b|\bblack\b/g;
+function parse(t){t=t.toLowerCase();if(t==='white')return[255,255,255,1];if(t==='black')return[0,0,0,1];
+ if(t[0]==='#'){var h=t.slice(1);if(h.length<6)h=h.split('').map(function(c){return c+c}).join('');var n=parseInt(h.slice(0,6),16);return[n>>16&255,n>>8&255,n&255,h.length===8?parseInt(h.slice(6),16)/255:1]}
+ var m=t.match(/[\d.]+%?/g);if(!m||m.length<3)return null;var v=m.map(function(x){return x.slice(-1)==='%'?parseFloat(x)*2.55:parseFloat(x)});return[v[0],v[1],v[2],m[3]!=null?(m[3].slice(-1)==='%'?parseFloat(m[3])/100:parseFloat(m[3])):1]}
+function hsl(r,g,b){r/=255;g/=255;b/=255;var mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,h=0,s=0,d=mx-mn;
+ if(d){s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}return[h,s,l,d]}
+function out(h,s,l,a){return 'hsla('+h.toFixed(0)+','+(s*100).toFixed(0)+'%,'+(l*100).toFixed(1)+'%,'+(+a.toFixed(3))+')'}
+function cl(x,a,b){return Math.max(a,Math.min(b,x))}
+function mapC(c,role,dir,keep){var H=hsl(c[0],c[1],c[2]),h=H[0],s=H[1],l=H[2],ch=H[3],a=c[3],neu=ch<.1;
+ if(dir==='dark'){
+  if(neu){
+   if(role==='text'){if(l>.85)return null;return out(215,.18,cl(1-l*.7,.55,.93),a)}
+   if(role==='bg'){if(l<.25)return null;return out(220,.38,.07+(1-l)*.55,a)}
+   if(role==='line'){if(l<.3)return null;return out(218,.25,.13+(1-l)*.9,a)}
+   return null}
+  if(role==='text'&&l<.22)return out(215,.18,cl(1-l*.7,.55,.93),a);
+  if(role==='bg'&&l>.8)return out(h,Math.min(s,.9),.55,a*.18);
+  if(role==='line'&&l>.8)return out(h,s,.5,.35*a);
+  if(role==='text'&&l<.6)return out(h,s,cl(l+.25,.66,.78),a);
+  return null}
+ // dir light
+ if(neu){
+  if(role==='text'){if(l<.15||l>=.99||(keep&&l>.85))return null;return out(215,.28,cl(.98-l*.95,.08,.5),a)}
+  if(role==='bg'){if(l>.85){return a<.5?out(215,.35,.15,a*.9):null}if(l>.45)return null;return out(214,.35,cl(.995-l*.6,.86,.995),a)}
+  if(role==='line'){if(l>.85)return out(215,.3,.18,Math.min(1,a*1.4));if(l<.35)return out(214,.25,cl(.93-l*.5,.78,.92),a);return null}
+  return null}
+ if(role==='text'&&l>.6&&!keep)return out(h,s,.36,a);
+ if(role==='bg'&&l<.25&&a>.5)return out(h,Math.min(s,.5),cl(.97-l,.9,.97),a);
+ if(role==='line'&&l<.25)return out(h,s*.5,.85,a);
+ return null}
+function roleOf(p){return p==='color'||p==='fill'||p==='caret-color'||p==='text-decoration-color'?'text':p.indexOf('background')===0?'bg':'line'}
+function satBg(st){var v=(st.getPropertyValue('background-color')||'')+' '+(st.getPropertyValue('background-image')||''),m=v.match(TOK)||[];
+ for(var i=0;i<m.length;i++){var c=parse(m[i]);if(!c||c[3]<.5)continue;var H=hsl(c[0],c[1],c[2]);if(H[3]>.25&&H[2]>.22&&H[2]<.78)return true}return false}
+function conv(st,dir){var d=[],any=false,keep=satBg(st);
+ for(var i=0;i<st.length;i++){var p=st[i];if(!CP.test(p))continue;var v=st.getPropertyValue(p);if(v)v=v.replace(/var\(--tw-[a-z-]*opacity(?:,\s*[\d.]+)?\)/g,'1');if(!v||v.indexOf('var(')>-1)continue;
+  var role=roleOf(p),ch=false,nv=v.replace(TOK,function(t){var c=parse(t);if(!c)return t;var r=mapC(c,role,dir,keep);if(r){ch=true;return r}return t});
+  if(ch)any=true;d.push(p+':'+nv+(st.getPropertyPriority(p)?' !important':''))}
+ return d.length?d.join(';'):''}
+function pre(sel,t){return sel.split(/,(?![^(]*\))/).map(function(s){s=s.trim();var P='html[data-theme='+t+']';
+ if(/^(:root|html)\b/.test(s))return P+s.replace(/^(:root|html)/,'');return P+' '+s}).join(',')}
+function walk(rules,dir,t){var o='';for(var i=0;i<rules.length;i++){var r=rules[i];
+ if(r.type===1){if(!r.selectorText)continue;var d=conv(r.style,dir);if(d)o+=pre(r.selectorText,t)+'{'+d+'}\n'}
+ else if(r.type===4&&r.cssRules){var x=walk(r.cssRules,dir,t);if(x)o+='@media '+r.conditionText+'{'+x+'}\n'}
+ else if(r.type===12&&r.cssRules){var y=walk(r.cssRules,dir,t);if(y)o+='@supports '+r.conditionText+'{'+y+'}\n'}}return o}
+var gen=null,lastN=-1;
+function rulesCount(){var n=0;for(var i=0;i<document.styleSheets.length;i++){var s=document.styleSheets[i];if(s.ownerNode&&s.ownerNode.id&&s.ownerNode.id.indexOf('pd-')===0)continue;try{n+=s.cssRules.length}catch(e){}}return n}
+function build(){var n=rulesCount();if(n===lastN&&gen)return;lastN=n;var dir=NATIVE==='day'?'dark':'light',t=NATIVE==='day'?'night':'day',css='';
+ for(var i=0;i<document.styleSheets.length;i++){var s=document.styleSheets[i];if(s.ownerNode&&s.ownerNode.id&&(s.ownerNode.id.indexOf('pd-')===0||s.ownerNode.id==='fx-style'))continue;var rs;try{rs=s.cssRules}catch(e){continue}css+=walk(rs,dir,t)}
+ if(!gen){gen=document.createElement('style');gen.id='pd-gen'}gen.textContent=css;
+ var fx=document.getElementById('fx-style');document.head.appendChild(gen);if(fx)document.head.appendChild(fx);var m=document.getElementById('pd-manual');if(m)document.head.appendChild(m)}
+var TMP=document.createElement('div');
+var TOUCHED=false;
+function inline(scope){var cur=root.getAttribute('data-theme'),dir=NATIVE==='day'?'dark':'light';if(cur===NATIVE&&!TOUCHED)return;if(cur!==NATIVE)TOUCHED=true;var els=(scope||document.body).querySelectorAll('[style]');
+ for(var i=0;i<els.length;i++){var el=els[i];if(el.closest('#fx-aura'))continue;if(el.__pdt===cur&&(el.getAttribute('style')||'')===el.__pdLast)continue;
+  var st=el.getAttribute('style')||'',base=st;if(el.__pdApp&&st.slice(-el.__pdApp.length)===el.__pdApp)base=st.slice(0,-el.__pdApp.length);
+  var app='';if(cur!==NATIVE){TMP.setAttribute('style',base);var d=conv(TMP.style,dir);if(d)app=';'+d}
+  if(base+app!==st)el.setAttribute('style',base+app);el.__pdApp=app;el.__pdLast=base+app;el.__pdt=cur}}
+function charts(){if(!window.Chart||!Chart.defaults)return;var day=root.getAttribute('data-theme')==='day';
+ Chart.defaults.color=day?'#334155':'#A9B7C6';Chart.defaults.borderColor=day?'rgba(15,23,42,.10)':'rgba(255,255,255,.08)';
+ try{var I=Chart.instances;Object.keys(I).forEach(function(k){var c=I[k],co=c.config.options||{},sc=co.scales||{};Object.keys(sc).forEach(function(a){var x=sc[a];if(x.ticks&&!x.ticks.__pd){x.ticks.color=Chart.defaults.color}if(x.grid){x.grid.color=Chart.defaults.borderColor}});
+  var lg=co.plugins&&co.plugins.legend;if(lg&&lg.labels)lg.labels.color=Chart.defaults.color;c.update('none')})}catch(e){}}
+var tm=0,nch=0;function run(){clearTimeout(tm);tm=setTimeout(function(){if(root.getAttribute('data-theme')!==NATIVE)build();inline();var n=window.Chart&&Chart.instances?Object.keys(Chart.instances).length:0;if(n!==nch){nch=n;charts()}},350)}
+function all(){if(root.getAttribute('data-theme')!==NATIVE)build();var els=document.querySelectorAll('[style]');for(var i=0;i<els.length;i++)els[i].__pdt=null;inline();charts()}
+window.addEventListener('pdtheme',all);
+function boot(){all();new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var n=ms[i].target;if(n&&n.id==='pd-gen')return}run()}).observe(document.documentElement,{childList:true,subtree:true});setTimeout(all,1500);setTimeout(all,4000)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+</script>
+<style id="pd-manual">html[data-theme=night]{--navy:#F1F5FB;--gray-50:#0B1220;--gray-100:#111A2A;--gray-200:rgba(255,255,255,.10);--gray-300:rgba(255,255,255,.17);--gray-500:#8A9AB0;--gray-600:#A9B7C6;--ink:#E6EDF5;--sky:#111A2A;--blue:#A78BFA;--blue-600:#C4B5FD;--blue-100:rgba(139,92,255,.20);--green:#4ADE80;--green-bg:rgba(34,197,94,.14);--amber:#FBBF24;--amber-bg:rgba(245,158,11,.14);--red:#F87171;--red-bg:rgba(239,68,68,.15);--shadow:0 12px 30px rgba(0,0,0,.35)}
+html[data-theme=night] .topbar{background:linear-gradient(135deg,rgba(8,3,24,.92),rgba(30,10,70,.88))!important;backdrop-filter:blur(12px);border-bottom:1px solid rgba(139,92,255,.35)}
+html[data-theme=night] .kpi.accent{background:linear-gradient(160deg,#2a1066,#12062e)!important;border:1px solid rgba(139,92,255,.5)!important;box-shadow:0 0 26px rgba(139,92,255,.25)}
+html[data-theme=night] .kpi.accent .value,html[data-theme=night] .kpi.accent .l{color:#fff}
+html[data-theme=night] .btn-primary{background:#8B5CFF!important;color:#fff!important}
+html[data-theme=night] .subnav,html[data-theme=night] .filterbar{background:rgba(5,10,20,.82)!important;backdrop-filter:blur(12px)}
+html[data-theme=night] .card,html[data-theme=night] .kpi:not(.accent),html[data-theme=night] .chart-card,html[data-theme=night] .mini-stat{background:linear-gradient(160deg,rgba(18,24,40,.92),rgba(10,13,24,.88))!important;border-color:rgba(255,255,255,.10)!important;box-shadow:0 12px 32px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05)}
+html[data-theme=night] .kpi .value{text-shadow:0 0 22px rgba(139,92,255,.35)}
+html[data-theme=night] input,html[data-theme=night] select{color-scheme:dark}
+.kpi{position:relative;overflow:hidden;border-radius:14px!important}
+.kpi:not(.accent)::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:#8B5CFF;box-shadow:0 0 14px rgba(139,92,255,.55)}
+.kpi:not(.accent):nth-child(3n+2)::before{background:#00C2CC;box-shadow:0 0 14px rgba(0,194,204,.5)}
+.kpi:not(.accent):nth-child(3n)::before{background:#E57200;box-shadow:0 0 14px rgba(229,114,0,.45)}
+.section-head h2{display:flex;align-items:center;gap:10px}
+.section-head h2::before{content:'';width:4px;height:18px;border-radius:2px;background:linear-gradient(180deg,#8B5CFF,#00C2CC);box-shadow:0 0 12px rgba(139,92,255,.6)}
+.card,.chart-card{border-radius:14px!important}
+html[data-theme=day] .card,html[data-theme=day] .kpi:not(.accent),html[data-theme=day] .chart-card{background:rgba(255,255,255,.94)}
+.chart-card h3{display:flex;align-items:center;gap:8px}
+.chart-card h3::before{content:'';width:4px;height:14px;border-radius:2px;background:#8B5CFF;box-shadow:0 0 10px rgba(139,92,255,.6);flex-shrink:0}
+:root{--pd-acc:#8B5CFF}
+
+html[data-theme=night] .subnav,html[data-theme=night] .filterbar{background:#0A101B!important;backdrop-filter:none!important}
+
+html[data-theme=day] .topbar{background:linear-gradient(135deg,#FFFFFF,#EEF2FA)!important;border-bottom:1px solid rgba(15,23,42,.12)!important;color:#0F172A!important}
+html[data-theme=day] .topbar h1,html[data-theme=day] .topbar .sub,html[data-theme=day] .topbar p,html[data-theme=day] .topbar .meta{color:#0F172A!important}
+html[data-theme=day] .topbar .btn,html[data-theme=day] .topbar button:not(.btn-primary){background:#fff!important;color:#0F172A!important;border:1px solid rgba(15,23,42,.18)!important}
+</style>
+<script>window.PD_KIT={client:'finetwork',acc:'#8B5CFF',kpis:[{re:/sph bruto/i,metaFoot:true,dir:'up',gauge:true,d:2},{re:/sph neto/i,metaFoot:true,dir:'up',gauge:true,d:2}],place:function(){return document.getElementById('resumen')},before:true,levels:{mount:function(){return document.querySelector('.subnav')},macro:['pd-atc','resumen','evolutivo','antiguedad'],micro:['ranking','sph','heatmap','asistencia']}};</script>
+<script id="pd-kit">(function(){
+var K=window.PD_KIT||{},ACC=K.acc||'#E57200',root=document.documentElement;
+var PAL=[ACC,'#00C2CC','#3D8BFF','#F39200','#22C55E','#A78BFA','#F472B6','#FACC15','#2DD4BF','#FB7185'];
+var BAD=/baja|perdid|abandon|no contest|anulad|falta|absent/i,META=/\b(meta|objetivo|plan|target|obj)\b/i;
+function day(){return root.getAttribute('data-theme')==='day'}
+function hexA(c,a){if(typeof c!=='string'||c[0]!=='#')return c;var h=c.slice(1);if(h.length===3)h=h.split('').map(function(x){return x+x}).join('');var n=parseInt(h.slice(0,6),16);return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'}
+/* ---------- 1. Gráficos homologados ---------- */
+function styleChart(c){try{var cfg=c.config,t=cfg.type,ds=(cfg.data&&cfg.data.datasets)||[],n=0;
+ ds.forEach(function(d){if(d.__pd)return;d.__pd=1;var dt=d.type||t,lab=String(d.label||'');
+  if(dt==='doughnut'||dt==='pie'||dt==='polarArea'){if(!Array.isArray(d.backgroundColor))d.backgroundColor=PAL.slice();d.borderColor=day()?'#fff':'#0B1220';d.borderWidth=2;d.hoverOffset=8;return}
+  if(META.test(lab)){d.borderColor='#EF4444';d.backgroundColor='transparent';d.borderDash=[6,5];d.borderWidth=1.8;d.pointRadius=0;d.pointHoverRadius=3;d.fill=false;if(dt==='bar'){d.backgroundColor='rgba(239,68,68,.16)';d.borderWidth=1.5;d.borderDash=undefined}return}
+  var arr=Array.isArray(d.backgroundColor)&&d.backgroundColor.length>1,col=BAD.test(lab)?'#EF4444':PAL[n++%PAL.length];
+  if(dt==='bar'){if(!arr){d.backgroundColor=hexA(col,.85);d.hoverBackgroundColor=col;d.borderColor=col;d.__pdc=col;d.__pdk='bar'}
+   d.borderWidth=0;d.borderRadius=6;d.borderSkipped=false;if(d.maxBarThickness==null)d.maxBarThickness=40;return}
+  if(dt==='line'||dt==='radar'){d.borderColor=col;d.pointBackgroundColor=col;d.pointBorderColor=day()?'#fff':'#0B1220';d.pointBorderWidth=2;d.pointRadius=d.pointRadius!=null&&d.pointRadius<3?d.pointRadius:3.5;d.pointHoverRadius=6;d.borderWidth=2.6;if(d.tension==null)d.tension=.35;
+   if(ds.length<=3&&dt==='line'){if(d.fill==null)d.fill='origin';d.backgroundColor=hexA(col,.15);d.__pdc=col;d.__pdk='line'}else d.backgroundColor=hexA(col,.2);return}
+  if(dt==='scatter'||dt==='bubble'){d.backgroundColor=hexA(col,.7);d.borderColor=col}});
+ var o=c.config.options||(c.config.options={});o.plugins=o.plugins||{};var tt=o.plugins.tooltip=o.plugins.tooltip||{};
+ tt.backgroundColor=day()?'rgba(255,255,255,.97)':'rgba(9,14,24,.96)';tt.titleColor=day()?'#0F172A':'#fff';tt.bodyColor=day()?'#334155':'#CBD5E1';tt.borderColor=hexA(ACC,.6);tt.borderWidth=1;tt.padding=10;tt.cornerRadius=10;
+ var lg=o.plugins.legend;if(lg&&lg.labels){lg.labels.usePointStyle=true;lg.labels.pointStyle='circle';lg.labels.boxWidth=8;lg.labels.boxHeight=8}
+ var sc=o.scales||{};Object.keys(sc).forEach(function(k){var x=sc[k];if(!x||x.display===false)return;x.grid=x.grid||{};x.grid.color=day()?'rgba(15,23,42,.07)':'rgba(255,255,255,.06)'})
+}catch(e){}}
+function chartsInit(){if(!window.Chart||Chart.__pdK)return;Chart.__pdK=1;var D=Chart.defaults;
+ try{D.font.family="'Inter',system-ui,sans-serif";D.elements.bar.borderRadius=6;D.plugins.legend.labels.usePointStyle=true}catch(e){}
+ Chart.register({id:'pdAtc',beforeUpdate:function(c){styleChart(c)},afterLayout:function(c){try{var a=c.chartArea,x=c.ctx;if(!a||!x||a.bottom<=a.top)return;var hz=(c.config.options||{}).indexAxis==='y';
+ (c.config.data.datasets||[]).forEach(function(d){if(!d.__pdc)return;var g;if(d.__pdk==='bar'){g=hz?x.createLinearGradient(a.left,0,a.right,0):x.createLinearGradient(0,a.bottom,0,a.top);g.addColorStop(0,hexA(d.__pdc,.5));g.addColorStop(1,hexA(d.__pdc,.95))}else{g=x.createLinearGradient(0,a.top,0,a.bottom);g.addColorStop(0,hexA(d.__pdc,.32));g.addColorStop(1,hexA(d.__pdc,0))}d.backgroundColor=g})}catch(e){}},afterRender:function(c){if(c.__pdG)return;c.__pdG=1;setTimeout(function(){try{c.update('none')}catch(e){}},60)}});
+ try{Object.keys(Chart.instances).forEach(function(k){var c=Chart.instances[k];styleChart(c);c.update()})}catch(e){}}
+/* ---------- 2. Tarjetas KPI ATC ---------- */
+function num(t){t=String(t||'').trim();var m=t.match(/(\d+):(\d{2})/);if(m)return +m[1]*60+ +m[2];t=t.replace(/[^\d.,-]/g,'');if(!t)return null;if(t.indexOf(',')>-1&&t.indexOf('.')>-1)t=t.replace(/\./g,'').replace(',','.');else t=t.replace(',','.');var v=parseFloat(t);return isFinite(v)?v:null}
+function fmt(v,d){return v==null?'—':Number(v).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d})}
+function gauge(v,obj,dir,mn,mx){var W=170,H=96,cx=85,cy=86,R=66,rg=mx-mn||1,cl=function(x){return Math.max(mn,Math.min(mx,x))},ang=function(x){return Math.PI*(1-(cl(x)-mn)/rg)},pt=function(a,r){return[cx+r*Math.cos(a),cy-r*Math.sin(a)]},
+ arc=function(a0,a1,c){var p=pt(a0,R),q=pt(a1,R);return '<path d="M'+p[0].toFixed(1)+' '+p[1].toFixed(1)+' A'+R+' '+R+' 0 0 1 '+q[0].toFixed(1)+' '+q[1].toFixed(1)+'" stroke="'+c+'" stroke-width="13" fill="none"/>'};
+ var w=dir==='down'?obj*1.1:obj*.9,seg=dir==='down'?[[mn,obj,'#22C55E'],[obj,w,'#F5C518'],[w,mx,'#EF4444']]:[[mn,w,'#EF4444'],[w,obj,'#F5C518'],[obj,mx,'#22C55E']];
+ var s='<svg class="pd-g" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Medidor '+fmt(v,2)+' frente a objetivo '+fmt(obj,2)+'">';seg.forEach(function(x){if(cl(x[1])>cl(x[0]))s+=arc(ang(x[0]),ang(x[1]),x[2])});
+ var o0=pt(ang(obj),R-11),o1=pt(ang(obj),R+11);s+='<line x1="'+o0[0]+'" y1="'+o0[1]+'" x2="'+o1[0]+'" y2="'+o1[1]+'" class="pd-gn" stroke-width="3"/>';
+ if(v!=null){var p=pt(ang(v),R-8);s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0].toFixed(1)+'" y2="'+p[1].toFixed(1)+'" class="pd-gn" stroke-width="3" stroke-linecap="round"/><circle cx="'+cx+'" cy="'+cy+'" r="6" fill="#F5C518" class="pd-gc" stroke-width="2"/>'}
+ s+='<text x="6" y="'+(H-1)+'" class="pd-gt">'+fmt(mn,mx<=10?0:0)+'</text><text x="'+(W-6)+'" y="'+(H-1)+'" text-anchor="end" class="pd-gt">'+fmt(mx,0)+'</text></svg>';return s}
+function enhance(){var rules=K.kpis||[];if(!rules.length)return;var cards=document.querySelectorAll(K.card||'.kpi');
+ for(var i=0;i<cards.length;i++){var c=cards[i];if(c.__pdk)continue;var le=c.querySelector(K.lbl||'.label'),ve=c.querySelector(K.val||'.value');if(!le||!ve)continue;
+  var lab=le.textContent,r=null;for(var j=0;j<rules.length;j++)if(rules[j].re.test(lab)){r=rules[j];break}
+  c.__pdk=1;c.classList.add('pd-atc');if(!r)continue;
+  var v=num(ve.textContent),obj=r.obj;if(r.metaFoot){var m=((c.querySelector('.foot')||c).textContent||'').match(/meta:?\s*(\d+(?:[.,]\d+)?)/i);if(m)obj=num(m[1])}
+  if(obj==null||v==null)continue;var rt=r.dir==='down'?obj/v:v/obj,st=rt>=1?'ok':rt>=.9?'warn':'bad';
+  c.classList.add('pd-'+st);var ch=document.createElement('span');ch.className='pd-obj';ch.textContent='OBJ '+(r.dir==='down'?'≤ ':'≥ ')+(r.fo?r.fo(obj):fmt(obj,r.d!=null?r.d:2));c.appendChild(ch);
+  var b=document.createElement('span');b.className='pd-cum pd-'+st;b.textContent=r.dir==='down'?(v<=obj?'✓ '+fmt((1-v/obj)*100,0)+'% bajo el máximo':'▼ '+fmt((v/obj-1)*100,0)+'% sobre el máximo'):(rt>=1?'▲ ':'▼ ')+fmt(rt*100,0)+'% del objetivo';
+  if(r.gauge){var mx=r.max!=null?r.max:Math.max(obj*2,v*1.15),mn=r.min!=null?r.min:0;var g=document.createElement('div');g.className='pd-gw';g.innerHTML=gauge(v,obj,r.dir,mn,mx);ve.parentNode.insertBefore(g,ve);ve.classList.add('pd-vc')}
+  ve.parentNode.insertBefore(b,ve.nextSibling)}}
+/* ---------- 3. Bloque ATC ---------- */
+var atcFrame=null;
+function atcBlock(){if(!K.client||!K.place||NIV==='micro')return;var host=K.place();if(!host)return;if(host.querySelector&&document.getElementById('pd-atc'))return;
+ var sec=document.createElement('section');sec.id='pd-atc';sec.className='pd-atc-sec';
+ sec.innerHTML='<div class="pd-atc-h"><h2>Dirección · indicadores clave</h2></div>';
+ var f=document.createElement('iframe');f.title='Indicadores clave '+K.client;f.loading='eager';var cq=(location.search.match(/[?&]camp=(\d)/)||[])[1];f.src='rankings.html?modo=atc'+(cq!=null?'&camp='+cq:'')+'#'+K.client;f.style.cssText='display:block;width:100%;height:560px;border:0;background:transparent';f.setAttribute('scrolling','no');
+ sec.appendChild(f);atcFrame=f;if(K.before)host.parentNode.insertBefore(sec,host);else host.insertBefore(sec,host.firstChild)}
+window.addEventListener('message',function(e){if(e.data&&e.data.pdH&&atcFrame&&e.source===atcFrame.contentWindow){atcFrame.style.height=Math.max(200,e.data.pdH)+'px'}
+ if(e.data&&e.data.pdGo&&window.top===window){/* abierto suelto: abre el ranking completo */location.href='rankings.html#'+e.data.pdGo}});
+
+/* ---------- 4. Niveles Macro · Dirección / Micro · Coordinadores ---------- */
+var NIV=(location.search.match(/[?&]nivel=(macro|micro)/)||[])[1]||'';if(NIV)root.classList.add('pd-niv');var LVL=NIV||'macro';
+function applyLevel(){var L=K.levels;if(!L)return;var hide=LVL==='macro'?L.micro:L.macro;var show=LVL==='macro'?L.macro:L.micro;
+ show.forEach(function(id){var e=document.getElementById(id);if(e)e.classList.remove('pd-hide');var a=document.querySelector('a[href="#'+id+'"]');if(a)a.classList.remove('pd-hide')});
+ hide.forEach(function(id){var e=document.getElementById(id);if(e)e.classList.add('pd-hide');var a=document.querySelector('a[href="#'+id+'"]');if(a)a.classList.add('pd-hide')});
+ var sw=document.getElementById('pd-lvsw');if(sw)sw.querySelectorAll('button').forEach(function(b){var o=b.dataset.lv===LVL;b.classList.toggle('on',o);b.setAttribute('aria-pressed',o)})}
+function levelSwitch(){var L=K.levels;if(NIV&&K.onNivel&&!K.__nv){try{if(K.onNivel(NIV))K.__nv=1}catch(e){}}if(NIV)return;if(!L||document.getElementById('pd-lvsw'))return;var m=L.mount();if(!m)return;
+ var d=document.createElement('div');d.id='pd-lvsw';d.setAttribute('role','group');d.setAttribute('aria-label','Nivel de análisis');
+ d.innerHTML='<button type="button" data-lv="macro"><b>Macro · Dirección</b><span>Visión global y estratégica</span></button><button type="button" data-lv="micro"><b>Micro · Coordinadores</b><span>Agentes, operativa y acción</span></button>';
+ m.insertBefore(d,m.firstChild);d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;LVL=b.dataset.lv;applyLevel();window.scrollTo({top:0,behavior:'smooth'});try{var s=document.querySelector('.subnav a:not(.pd-hide)');document.querySelectorAll('.subnav a').forEach(function(a){a.classList.toggle('active',a===s)})}catch(x){}});applyLevel()}
+var tm=0;function tick(){clearTimeout(tm);tm=setTimeout(function(){chartsInit();enhance();atcBlock();levelSwitch();applyLevel()},250)}
+function boot(){tick();new MutationObserver(tick).observe(document.body,{childList:true,subtree:true})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+window.addEventListener('pdtheme',function(){try{Object.keys(Chart.instances).forEach(function(k){var c=Chart.instances[k];(c.config.data.datasets||[]).forEach(function(d){if(d.type==='line'||c.config.type==='line')d.pointBorderColor=day()?'#fff':'#0B1220'});styleChart(c);c.update('none')})}catch(e){}});
+})();
+</script>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">VL</div>
+      <div class="brand-text">
+        <h1>Finetwork · Panel Ejecutivo y Ventas</h1>
+        <p id="periodLabel">Cargando datos…</p>
+      </div>
+    </div>
+    <div class="topbar-actions"><button type="button" class="thm-btn" aria-pressed="false" title="Cambiar a modo día"><span class="thm-k"></span><span class="thm-l">Noche</span></button>
+      <span class="meta-pill"><span class="dot"></span><span id="fileMetaLabel">Archivo base cargado</span></span>
+      <button class="btn btn-ghost" id="exportRankingBtn">⬇ Exportar ranking (CSV)</button>
+      <button class="btn btn-ghost" id="refreshBtn" title="Vuelve a leer el archivo actual (o la URL configurada) y recalcula todo el panel">🔄 Actualizar datos</button>
+      <button class="btn btn-primary" id="uploadBtn">📁 Seleccionar archivo</button>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv">
+    </div>
+  </div>
+
+  <nav class="subnav" id="subnav">
+    <a href="#resumen" class="active">Resumen</a>
+    <a href="#ranking">Ranking de ventas</a>
+    <a href="#sph">Horas &amp; SPH</a>
+    <a href="#heatmap">Mapa de calor</a>
+    <a href="#evolutivo">Evolutivo</a>
+    <a href="#antiguedad">Antigüedad</a>
+    <a href="#asistencia">Asistencia</a>
+    <a href="#extras" id="extrasNavLink" style="display:none;">Adicionales</a>
+  </nav>
+
+  <div class="filterbar" id="filterbar">
+    <div class="field">
+      <label>Desde</label>
+      <input type="date" id="fDesde">
+    </div>
+    <div class="field">
+      <label>Hasta</label>
+      <input type="date" id="fHasta">
+    </div>
+    <div class="field">
+      <label>Semana</label>
+      <select id="fSemana"><option value="">Todas</option></select>
+    </div>
+    <div class="field">
+      <label>Mes</label>
+      <select id="fMes"><option value="">Todos</option></select>
+    </div>
+    <div class="field multiselect">
+      <label>Asesor</label>
+      <button type="button" class="multiselect-btn" id="fAsesorBtn">Todos <span>▾</span></button>
+      <div class="multiselect-panel" id="fAsesorPanel"></div>
+    </div>
+    <div class="field multiselect">
+      <label>Equipo / Supervisor</label>
+      <button type="button" class="multiselect-btn" id="fEquipoBtn">Todos <span>▾</span></button>
+      <div class="multiselect-panel" id="fEquipoPanel"></div>
+    </div>
+    <div class="field multiselect">
+      <label>Estado</label>
+      <button type="button" class="multiselect-btn" id="fEstadoBtn">Todos <span>▾</span></button>
+      <div class="multiselect-panel" id="fEstadoPanel"></div>
+    </div>
+    <div class="field" style="display:none;">
+      <label>Marca</label>
+      <select id="fCampGrupo">
+        <option value="">Todos</option>
+      </select>
+    </div>
+    <div class="field multiselect" style="display:none;">
+      <label>Campaña</label>
+      <button type="button" class="multiselect-btn" id="fCampBtn">Todas <span>▾</span></button>
+      <div class="multiselect-panel" id="fCampPanel"></div>
+    </div>
+    <button class="filter-reset" id="resetFilters">Restablecer filtros</button>
+    <button class="goals-toggle" id="goalsToggle">⚙ Configurar metas</button>
+  </div>
+
+  <div class="goals-panel" id="goalsPanel">
+    <div class="field">
+      <label>Meta ventas / asesor / día</label>
+      <input type="number" id="goalVentas" step="0.1" min="0">
+    </div>
+    <div class="field">
+      <label>Meta horas conexión / día</label>
+      <input type="number" id="goalHoras" step="0.5" min="0">
+    </div>
+    <div class="field">
+      <label>Meta SPH (ventas/hora)</label>
+      <input type="number" id="goalSPH" step="0.01" min="0">
+    </div>
+    <div class="goals-note">Estas metas no vienen en el archivo original; ajústalas aquí para calibrar los semáforos y el % de cumplimiento. Se aplican a todo el panel en tiempo real.</div>
+  </div>
+
+  <main>
+    <div class="warning-banner" id="warningBanner"></div>
+
+    <section class="section" id="resumen">
+      <div class="section-head">
+        <h2>Indicadores generales (KPIs)</h2>
+        <span class="sub" id="resumenSub"></span>
+      </div>
+      <div class="kpi-grid" id="kpiGrid"></div>
+    </section>
+
+    <section class="section" id="ranking">
+      <div class="section-head">
+        <h2>Ranking de ventas por asesor</h2>
+        <span class="sub">Ordenado por ventas del periodo filtrado · clic en encabezados para reordenar</span>
+      </div>
+      <div class="card table-wrap">
+        <table id="rankingTable">
+          <thead>
+            <tr>
+              <th data-key="rank">#</th>
+              <th data-key="nombre">Asesor</th>
+              <th data-key="equipo">Equipo</th>
+              <!-- VENTAS HOY (desactivado): la métrica no existe en el origen Finetwork.
+                   Para reactivarla, descomentar este <th>, la celda correspondiente en
+                   renderRanking(), la columna del CSV y volver colspan a 10.
+              <th data-key="hoy">Ventas hoy</th>
+              -->
+              <th data-key="semana">Acum. semana</th>
+              <th data-key="mes">Acum. mes</th>
+              <th data-key="periodo">Ventas periodo</th>
+              <th data-key="periodoNeto">Ventas Netas</th>
+              <th data-key="participacion">Participación</th>
+              <th data-key="cumplimiento">Cumplimiento</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="sph">
+      <div class="section-head">
+        <h2>Horas de conexión &amp; SPH</h2>
+        <span class="sub">SPH = ventas ÷ horas de conexión · comparado contra meta configurada</span>
+      </div>
+      <div class="grid-2">
+        <div class="card table-wrap">
+          <table id="sphTable">
+            <thead>
+              <tr>
+                <th data-key="rank">#</th>
+                <th data-key="nombre">Asesor</th>
+                <th data-key="horasTotal">Horas totales</th>
+                <th data-key="promedioDiario">Prom. diario</th>
+                <th data-key="sph">SPH bruto</th>
+                <th data-key="cuartilSPH">Cuartil SPH</th>
+                <th data-key="sphNeto">SPH neto</th>
+                <th data-key="cumplimiento">vs. meta</th>
+                <th data-key="tendencia">Tendencia</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="card chart-card">
+          <h3>Ranking de SPH</h3>
+          <div class="chsub">Top asesores por ventas por hora conectada</div>
+          <div class="chart-holder tall"><canvas id="sphRankChart"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="heatmap">
+      <div class="section-head">
+        <h2>Mapa de calor · SPH por asesor y día</h2>
+        <span class="sub">Ordenado de mayor a menor SPH promedio</span>
+      </div>
+      <div class="card" style="padding:16px;">
+        <div class="heatmap-scroll">
+          <table class="heatmap" id="heatmapTable"></table>
+        </div>
+        <div class="legend">
+          <span>Bajo cumplimiento</span>
+          <span class="legend-scale" id="legendScale"></span>
+          <span>Alto cumplimiento</span>
+          <span style="margin-left:16px;"><span class="lg-swatch" style="background:var(--gray-100);"></span>Sin datos ese día</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="evolutivo">
+      <div class="section-head">
+        <h2>Evolutivo</h2>
+        <span class="sub">Tendencia diaria, semanal y comparativa entre semanas</span>
+      </div>
+      <div class="grid-2">
+        <div class="card chart-card">
+          <h3>Ventas diarias</h3>
+          <div class="chsub">Total de ventas del equipo por día</div>
+          <div class="chart-holder"><canvas id="ventasDiariasChart"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <h3>SPH diario</h3>
+          <div class="chsub">SPH promedio ponderado del equipo por día</div>
+          <div class="chart-holder"><canvas id="sphDiarioChart"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <h3>Ventas acumuladas por semana</h3>
+          <div class="chsub">Suma de ventas agrupada por semana ISO</div>
+          <div class="chart-holder"><canvas id="ventasSemanaChart"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <h3>Comparativo entre semanas</h3>
+          <div class="chsub">Ventas por día de la semana, semana vs. semana</div>
+          <div class="chart-holder"><canvas id="compSemanaChart"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="antiguedad">
+      <div class="section-head">
+        <h2>Comparativa por antigüedad</h2>
+        <span class="sub" id="antiguedadSub">SPH por grupo de antigüedad según FECHA DE INGRESO · responde a todos los filtros</span>
+      </div>
+      <div class="grid-2">
+        <div class="card chart-card">
+          <h3>SPH promedio por grupo</h3>
+          <div class="chsub">SPH ponderado (ventas totales / horas totales) de cada grupo de antigüedad</div>
+          <div class="chart-holder"><canvas id="antiguedadChart"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <h3>Resumen por grupo</h3>
+          <div class="chsub">Asesores, ventas, netas y horas de cada grupo</div>
+          <div class="two-col-kpi" id="antiguedadStats" style="margin-top:6px;"></div>
+        </div>
+      </div>
+      <div class="card table-wrap" style="margin-top:16px;">
+        <table id="antiguedadTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Usuario PDS</th>
+              <th>Nombre</th>
+              <th>Campaña</th>
+              <th>Antigüedad</th>
+              <th>Horas</th>
+              <th>Ventas</th>
+              <th>Netas</th>
+              <th>SPH</th>
+              <th>Δ vs prom. grupo</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div id="antiguedadNote" style="font-size:11.5px;color:var(--gray-600);margin-top:8px;"></div>
+      <div class="card table-wrap" style="margin-top:16px;">
+        <div class="section-head" style="margin-bottom:8px;">
+          <h3 style="margin:0;font-size:15px;color:var(--navy);">Mapa de calor · SPH de asesores nuevos</h3>
+          <span class="sub">Solo asesores en los grupos &lt;1 MES y 3 MESES · misma escala de color que el mapa de calor principal</span>
+        </div>
+        <table class="heatmap" id="heatmapNuevosTable"></table>
+        <div id="heatmapNuevosNote" style="font-size:11.5px;color:var(--gray-600);margin-top:8px;"></div>
+      </div>
+      <div class="grid-2" style="margin-top:16px;">
+        <div class="card chart-card">
+          <h3>Evolutivo semanal · asesores nuevos</h3>
+          <div class="chsub">SPH ponderado por semana de los asesores que aún no llegan a &gt;6 meses de antigüedad, comparado con el resto del equipo</div>
+          <div class="chart-holder"><canvas id="nuevosSemanaChart"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <h3>SPH de referencia para próximos ingresos</h3>
+          <div class="chsub">Basado en el rendimiento real de los nuevos en el periodo filtrado</div>
+          <div class="two-col-kpi" id="nuevosStats" style="margin-top:6px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="asistencia">
+      <div class="section-head">
+        <h2>Asistencia del equipo</h2>
+        <span class="sub">Indicador adicional detectado en la columna ASISTENCIA</span>
+      </div>
+      <div class="grid-2">
+        <div class="card chart-card">
+          <h3>Distribución de asistencia</h3>
+          <div class="chsub">A = asistió · DM = descanso médico · LIC = licencia · V = vacaciones · ASJ / C = otros</div>
+          <div class="chart-holder"><canvas id="asistenciaChart"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <h3>Resumen</h3>
+          <div class="chsub">Sobre el total de registros filtrados</div>
+          <div class="two-col-kpi" id="asistenciaStats" style="margin-top:6px;"></div>
+        </div>
+      </div>
+    </section>
+      <section class="section" id="extras" style="display:none;">
+      <div class="section-head">
+        <h2>Columnas adicionales</h2>
+        <span class="sub" id="extrasSub">Datos de las columnas nuevas detectadas en el archivo · responden a todos los filtros</span>
+      </div>
+      <div class="card table-wrap">
+        <table id="extrasTable">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div id="extrasNote" style="font-size:11.5px;color:var(--gray-600);margin-top:8px;"></div>
+    </section>
+
+</main>
+
+  <footer>Panel generado a partir de tu archivo de datos · para actualizar, reemplaza el archivo con "Cargar archivo actualizado" manteniendo la misma estructura de columnas.</footer>
+</div>
+
+<script>
+window.__RAW_DATA__ = [{"fecha": "2026-07-01", "agente": "ag_lim2_2393", "dni": "76543210", "nombre": "GARCIA PEREZ MARIA JOSE", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": null, "ventas": 1, "horas": 0, "fibra": 0, "fijo": 0, "portabilidad": 1, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 1, "netaAltaNueva": 0}, {"fecha": "2026-07-01", "agente": "ag_lim2_2401", "dni": "76543211", "nombre": "RAMOS TORRES LUIS ALBERTO", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 2, "horas": 9.5, "fibra": 0, "fijo": 0, "portabilidad": 0, "altaNueva": 1, "tv": 1, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-01", "agente": "ag_lim2_2455", "dni": "76543212", "nombre": "QUISPE MAMANI CARLA ELENA", "estado": "NUEVO 01-04", "coordinador": "YANNINA OLIVOS", "asistencia": "C", "ventas": 2, "horas": 8.0, "fibra": 1, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 1, "netaFibra": 1, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-01", "agente": "ag_lim2_2478", "dni": "76543213", "nombre": "FLORES VEGA JORGE LUIS", "estado": "NUEVO 15-05", "coordinador": "YANNINA OLIVOS", "asistencia": "ASJ", "ventas": 3, "horas": 8.5, "fibra": 1, "fijo": 0, "portabilidad": 2, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 2, "netaAltaNueva": 0}, {"fecha": "2026-07-01", "agente": "ag_lim1_1187", "dni": "76543214", "nombre": "CHAVEZ RUIZ ANA LUCIA", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": null, "ventas": 1, "horas": 9.2, "fibra": 0, "fijo": 1, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-01", "agente": "ag_lim2_2501", "dni": "76543215", "nombre": "SILVA CASTRO PEDRO PABLO", "estado": "NUEVO 22/06", "coordinador": "YANNINA OLIVOS", "asistencia": null, "ventas": 2, "horas": 9.0, "fibra": 1, "fijo": 0, "portabilidad": 1, "altaNueva": 0, "tv": 0, "netaFibra": 1, "netaFijo": 0, "netaPortabilidad": 1, "netaAltaNueva": 0}, {"fecha": "2026-07-02", "agente": "ag_lim2_2393", "dni": "76543210", "nombre": "GARCIA PEREZ MARIA JOSE", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 2, "horas": 9.2, "fibra": 1, "fijo": 0, "portabilidad": 1, "altaNueva": 0, "tv": 0, "netaFibra": 1, "netaFijo": 0, "netaPortabilidad": 1, "netaAltaNueva": 0}, {"fecha": "2026-07-02", "agente": "ag_lim2_2401", "dni": "76543211", "nombre": "RAMOS TORRES LUIS ALBERTO", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": null, "ventas": 1, "horas": 10.0, "fibra": 1, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 1, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-02", "agente": "ag_lim2_2455", "dni": "76543212", "nombre": "QUISPE MAMANI CARLA ELENA", "estado": "NUEVO 01-04", "coordinador": "YANNINA OLIVOS", "asistencia": "C", "ventas": 2, "horas": 10.0, "fibra": 0, "fijo": 0, "portabilidad": 1, "altaNueva": 1, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 1}, {"fecha": "2026-07-02", "agente": "ag_lim2_2478", "dni": "76543213", "nombre": "FLORES VEGA JORGE LUIS", "estado": "NUEVO 15-05", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 4, "horas": 10.0, "fibra": 2, "fijo": 0, "portabilidad": 1, "altaNueva": 0, "tv": 1, "netaFibra": 2, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-02", "agente": "ag_lim1_1187", "dni": "76543214", "nombre": "CHAVEZ RUIZ ANA LUCIA", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "LIC", "ventas": 1, "horas": 10.0, "fibra": 0, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 1, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-02", "agente": "ag_lim2_2501", "dni": "76543215", "nombre": "SILVA CASTRO PEDRO PABLO", "estado": "NUEVO 22/06", "coordinador": "YANNINA OLIVOS", "asistencia": "DM", "ventas": 2, "horas": 9.5, "fibra": 1, "fijo": 0, "portabilidad": 0, "altaNueva": 1, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-03", "agente": "ag_lim2_2393", "dni": "76543210", "nombre": "GARCIA PEREZ MARIA JOSE", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "C", "ventas": 0, "horas": 8.0, "fibra": 0, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-03", "agente": "ag_lim2_2401", "dni": "76543211", "nombre": "RAMOS TORRES LUIS ALBERTO", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": null, "ventas": 1, "horas": 0, "fibra": 0, "fijo": 0, "portabilidad": 0, "altaNueva": 1, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 1}, {"fecha": "2026-07-03", "agente": "ag_lim2_2455", "dni": "76543212", "nombre": "QUISPE MAMANI CARLA ELENA", "estado": "NUEVO 01-04", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 6, "horas": 9.5, "fibra": 2, "fijo": 1, "portabilidad": 1, "altaNueva": 1, "tv": 1, "netaFibra": 2, "netaFijo": 1, "netaPortabilidad": 1, "netaAltaNueva": 0}, {"fecha": "2026-07-03", "agente": "ag_lim2_2478", "dni": "76543213", "nombre": "FLORES VEGA JORGE LUIS", "estado": "NUEVO 15-05", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 1, "horas": 7.5, "fibra": 0, "fijo": 0, "portabilidad": 0, "altaNueva": 1, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 1}, {"fecha": "2026-07-03", "agente": "ag_lim1_1187", "dni": "76543214", "nombre": "CHAVEZ RUIZ ANA LUCIA", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 3, "horas": 9.5, "fibra": 1, "fijo": 0, "portabilidad": 2, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 2, "netaAltaNueva": 0}, {"fecha": "2026-07-03", "agente": "ag_lim2_2501", "dni": "76543215", "nombre": "SILVA CASTRO PEDRO PABLO", "estado": "NUEVO 22/06", "coordinador": "YANNINA OLIVOS", "asistencia": null, "ventas": 4, "horas": 10.0, "fibra": 2, "fijo": 0, "portabilidad": 1, "altaNueva": 0, "tv": 1, "netaFibra": 2, "netaFijo": 0, "netaPortabilidad": 1, "netaAltaNueva": 0}, {"fecha": "2026-07-04", "agente": "ag_lim2_2393", "dni": "76543210", "nombre": "GARCIA PEREZ MARIA JOSE", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": null, "ventas": 0, "horas": 8.0, "fibra": 0, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-04", "agente": "ag_lim2_2401", "dni": "76543211", "nombre": "RAMOS TORRES LUIS ALBERTO", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 2, "horas": 9.0, "fibra": 0, "fijo": 0, "portabilidad": 2, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 2, "netaAltaNueva": 0}, {"fecha": "2026-07-04", "agente": "ag_lim2_2455", "dni": "76543212", "nombre": "QUISPE MAMANI CARLA ELENA", "estado": "NUEVO 01-04", "coordinador": "YANNINA OLIVOS", "asistencia": "DM", "ventas": 4, "horas": 9.2, "fibra": 2, "fijo": 0, "portabilidad": 2, "altaNueva": 0, "tv": 0, "netaFibra": 2, "netaFijo": 0, "netaPortabilidad": 1, "netaAltaNueva": 0}, {"fecha": "2026-07-04", "agente": "ag_lim2_2478", "dni": "76543213", "nombre": "FLORES VEGA JORGE LUIS", "estado": "NUEVO 15-05", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 2, "horas": 0, "fibra": 1, "fijo": 0, "portabilidad": 0, "altaNueva": 1, "tv": 0, "netaFibra": 1, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 1}, {"fecha": "2026-07-04", "agente": "ag_lim1_1187", "dni": "76543214", "nombre": "CHAVEZ RUIZ ANA LUCIA", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "DM", "ventas": 1, "horas": 7.5, "fibra": 0, "fijo": 0, "portabilidad": 1, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 1, "netaAltaNueva": 0}, {"fecha": "2026-07-04", "agente": "ag_lim2_2501", "dni": "76543215", "nombre": "SILVA CASTRO PEDRO PABLO", "estado": "NUEVO 22/06", "coordinador": "YANNINA OLIVOS", "asistencia": null, "ventas": 1, "horas": 0, "fibra": 0, "fijo": 0, "portabilidad": 1, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-05", "agente": "ag_lim2_2393", "dni": "76543210", "nombre": "GARCIA PEREZ MARIA JOSE", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "ASJ", "ventas": 3, "horas": 9.5, "fibra": 2, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 1, "netaFibra": 1, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-05", "agente": "ag_lim2_2401", "dni": "76543211", "nombre": "RAMOS TORRES LUIS ALBERTO", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 2, "horas": 0, "fibra": 0, "fijo": 0, "portabilidad": 1, "altaNueva": 1, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 1, "netaAltaNueva": 1}, {"fecha": "2026-07-05", "agente": "ag_lim2_2455", "dni": "76543212", "nombre": "QUISPE MAMANI CARLA ELENA", "estado": "NUEVO 01-04", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 2, "horas": 0, "fibra": 1, "fijo": 0, "portabilidad": 0, "altaNueva": 1, "tv": 0, "netaFibra": 1, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 1}, {"fecha": "2026-07-05", "agente": "ag_lim2_2478", "dni": "76543213", "nombre": "FLORES VEGA JORGE LUIS", "estado": "NUEVO 15-05", "coordinador": "YANNINA OLIVOS", "asistencia": "C", "ventas": 5, "horas": 8.5, "fibra": 2, "fijo": 0, "portabilidad": 2, "altaNueva": 0, "tv": 1, "netaFibra": 2, "netaFijo": 0, "netaPortabilidad": 2, "netaAltaNueva": 0}, {"fecha": "2026-07-05", "agente": "ag_lim1_1187", "dni": "76543214", "nombre": "CHAVEZ RUIZ ANA LUCIA", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": null, "ventas": 3, "horas": 9.2, "fibra": 1, "fijo": 0, "portabilidad": 2, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 2, "netaAltaNueva": 0}, {"fecha": "2026-07-05", "agente": "ag_lim2_2501", "dni": "76543215", "nombre": "SILVA CASTRO PEDRO PABLO", "estado": "NUEVO 22/06", "coordinador": "YANNINA OLIVOS", "asistencia": null, "ventas": 6, "horas": 0, "fibra": 2, "fijo": 1, "portabilidad": 2, "altaNueva": 1, "tv": 0, "netaFibra": 1, "netaFijo": 1, "netaPortabilidad": 1, "netaAltaNueva": 0}, {"fecha": "2026-07-06", "agente": "ag_lim2_2393", "dni": "76543210", "nombre": "GARCIA PEREZ MARIA JOSE", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": null, "ventas": 1, "horas": 7.5, "fibra": 0, "fijo": 1, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 1, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-06", "agente": "ag_lim2_2401", "dni": "76543211", "nombre": "RAMOS TORRES LUIS ALBERTO", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 3, "horas": 9.0, "fibra": 0, "fijo": 0, "portabilidad": 2, "altaNueva": 1, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 2, "netaAltaNueva": 1}, {"fecha": "2026-07-06", "agente": "ag_lim2_2455", "dni": "76543212", "nombre": "QUISPE MAMANI CARLA ELENA", "estado": "NUEVO 01-04", "coordinador": "YANNINA OLIVOS", "asistencia": "C", "ventas": 2, "horas": 8.5, "fibra": 0, "fijo": 1, "portabilidad": 1, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 1, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-06", "agente": "ag_lim2_2478", "dni": "76543213", "nombre": "FLORES VEGA JORGE LUIS", "estado": "NUEVO 15-05", "coordinador": "YANNINA OLIVOS", "asistencia": null, "ventas": 5, "horas": 8.5, "fibra": 1, "fijo": 1, "portabilidad": 2, "altaNueva": 1, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 2, "netaAltaNueva": 0}, {"fecha": "2026-07-06", "agente": "ag_lim1_1187", "dni": "76543214", "nombre": "CHAVEZ RUIZ ANA LUCIA", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 2, "horas": 9.5, "fibra": 0, "fijo": 0, "portabilidad": 0, "altaNueva": 1, "tv": 1, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 1}, {"fecha": "2026-07-06", "agente": "ag_lim2_2501", "dni": "76543215", "nombre": "SILVA CASTRO PEDRO PABLO", "estado": "NUEVO 22/06", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 0, "horas": 8.5, "fibra": 0, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-07", "agente": "ag_lim2_2393", "dni": "76543210", "nombre": "GARCIA PEREZ MARIA JOSE", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "LIC", "ventas": 1, "horas": 9.2, "fibra": 1, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-07", "agente": "ag_lim2_2401", "dni": "76543211", "nombre": "RAMOS TORRES LUIS ALBERTO", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 1, "horas": 10.0, "fibra": 0, "fijo": 0, "portabilidad": 1, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-07", "agente": "ag_lim2_2455", "dni": "76543212", "nombre": "QUISPE MAMANI CARLA ELENA", "estado": "NUEVO 01-04", "coordinador": "YANNINA OLIVOS", "asistencia": "C", "ventas": 3, "horas": 9.0, "fibra": 1, "fijo": 0, "portabilidad": 2, "altaNueva": 0, "tv": 0, "netaFibra": 1, "netaFijo": 0, "netaPortabilidad": 2, "netaAltaNueva": 0}, {"fecha": "2026-07-07", "agente": "ag_lim2_2478", "dni": "76543213", "nombre": "FLORES VEGA JORGE LUIS", "estado": "NUEVO 15-05", "coordinador": "YANNINA OLIVOS", "asistencia": "ASJ", "ventas": 2, "horas": 10.0, "fibra": 0, "fijo": 0, "portabilidad": 1, "altaNueva": 0, "tv": 1, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 1, "netaAltaNueva": 0}, {"fecha": "2026-07-07", "agente": "ag_lim1_1187", "dni": "76543214", "nombre": "CHAVEZ RUIZ ANA LUCIA", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "C", "ventas": 1, "horas": 7.5, "fibra": 0, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 1, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-07", "agente": "ag_lim2_2501", "dni": "76543215", "nombre": "SILVA CASTRO PEDRO PABLO", "estado": "NUEVO 22/06", "coordinador": "YANNINA OLIVOS", "asistencia": "C", "ventas": 1, "horas": 9.5, "fibra": 0, "fijo": 1, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 1, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-08", "agente": "ag_lim2_2393", "dni": "76543210", "nombre": "GARCIA PEREZ MARIA JOSE", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "C", "ventas": 1, "horas": 8.5, "fibra": 1, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 1, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-08", "agente": "ag_lim2_2401", "dni": "76543211", "nombre": "RAMOS TORRES LUIS ALBERTO", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "ASJ", "ventas": 4, "horas": 9.0, "fibra": 2, "fijo": 0, "portabilidad": 2, "altaNueva": 0, "tv": 0, "netaFibra": 2, "netaFijo": 0, "netaPortabilidad": 1, "netaAltaNueva": 0}, {"fecha": "2026-07-08", "agente": "ag_lim2_2455", "dni": "76543212", "nombre": "QUISPE MAMANI CARLA ELENA", "estado": "NUEVO 01-04", "coordinador": "YANNINA OLIVOS", "asistencia": "DM", "ventas": 0, "horas": 10.0, "fibra": 0, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-08", "agente": "ag_lim2_2478", "dni": "76543213", "nombre": "FLORES VEGA JORGE LUIS", "estado": "NUEVO 15-05", "coordinador": "YANNINA OLIVOS", "asistencia": "ASJ", "ventas": 4, "horas": 8.5, "fibra": 1, "fijo": 0, "portabilidad": 1, "altaNueva": 1, "tv": 1, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 1}, {"fecha": "2026-07-08", "agente": "ag_lim1_1187", "dni": "76543214", "nombre": "CHAVEZ RUIZ ANA LUCIA", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "LIC", "ventas": 1, "horas": 9.0, "fibra": 0, "fijo": 0, "portabilidad": 1, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 1, "netaAltaNueva": 0}, {"fecha": "2026-07-08", "agente": "ag_lim2_2501", "dni": "76543215", "nombre": "SILVA CASTRO PEDRO PABLO", "estado": "NUEVO 22/06", "coordinador": "YANNINA OLIVOS", "asistencia": null, "ventas": 1, "horas": 0, "fibra": 0, "fijo": 0, "portabilidad": 0, "altaNueva": 1, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 1}, {"fecha": "2026-07-09", "agente": "ag_lim2_2393", "dni": "76543210", "nombre": "GARCIA PEREZ MARIA JOSE", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "DM", "ventas": 2, "horas": 9.2, "fibra": 0, "fijo": 0, "portabilidad": 1, "altaNueva": 1, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 1, "netaAltaNueva": 0}, {"fecha": "2026-07-09", "agente": "ag_lim2_2401", "dni": "76543211", "nombre": "RAMOS TORRES LUIS ALBERTO", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "C", "ventas": 0, "horas": 10.0, "fibra": 0, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-09", "agente": "ag_lim2_2455", "dni": "76543212", "nombre": "QUISPE MAMANI CARLA ELENA", "estado": "NUEVO 01-04", "coordinador": "YANNINA OLIVOS", "asistencia": "LIC", "ventas": 1, "horas": 0, "fibra": 1, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 1, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-09", "agente": "ag_lim2_2478", "dni": "76543213", "nombre": "FLORES VEGA JORGE LUIS", "estado": "NUEVO 15-05", "coordinador": "YANNINA OLIVOS", "asistencia": "ASJ", "ventas": 1, "horas": 9.5, "fibra": 0, "fijo": 0, "portabilidad": 1, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 1, "netaAltaNueva": 0}, {"fecha": "2026-07-09", "agente": "ag_lim1_1187", "dni": "76543214", "nombre": "CHAVEZ RUIZ ANA LUCIA", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": null, "ventas": 2, "horas": 9.5, "fibra": 2, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 2, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-09", "agente": "ag_lim2_2501", "dni": "76543215", "nombre": "SILVA CASTRO PEDRO PABLO", "estado": "NUEVO 22/06", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 3, "horas": 9.2, "fibra": 0, "fijo": 1, "portabilidad": 2, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 1, "netaPortabilidad": 2, "netaAltaNueva": 0}, {"fecha": "2026-07-10", "agente": "ag_lim2_2393", "dni": "76543210", "nombre": "GARCIA PEREZ MARIA JOSE", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "C", "ventas": 3, "horas": 10.0, "fibra": 1, "fijo": 0, "portabilidad": 2, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 1, "netaAltaNueva": 0}, {"fecha": "2026-07-10", "agente": "ag_lim2_2401", "dni": "76543211", "nombre": "RAMOS TORRES LUIS ALBERTO", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "C", "ventas": 0, "horas": 7.5, "fibra": 0, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-10", "agente": "ag_lim2_2455", "dni": "76543212", "nombre": "QUISPE MAMANI CARLA ELENA", "estado": "NUEVO 01-04", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 2, "horas": 9.0, "fibra": 0, "fijo": 0, "portabilidad": 0, "altaNueva": 1, "tv": 1, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-10", "agente": "ag_lim2_2478", "dni": "76543213", "nombre": "FLORES VEGA JORGE LUIS", "estado": "NUEVO 15-05", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 1, "horas": 9.0, "fibra": 1, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 1, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-10", "agente": "ag_lim1_1187", "dni": "76543214", "nombre": "CHAVEZ RUIZ ANA LUCIA", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "C", "ventas": 1, "horas": 10.0, "fibra": 0, "fijo": 0, "portabilidad": 0, "altaNueva": 1, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 1}, {"fecha": "2026-07-10", "agente": "ag_lim2_2501", "dni": "76543215", "nombre": "SILVA CASTRO PEDRO PABLO", "estado": "NUEVO 22/06", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 6, "horas": 9.0, "fibra": 2, "fijo": 1, "portabilidad": 1, "altaNueva": 1, "tv": 1, "netaFibra": 2, "netaFijo": 1, "netaPortabilidad": 0, "netaAltaNueva": 1}, {"fecha": "2026-07-11", "agente": "ag_lim2_2393", "dni": "76543210", "nombre": "GARCIA PEREZ MARIA JOSE", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "DM", "ventas": 3, "horas": 8.5, "fibra": 1, "fijo": 0, "portabilidad": 1, "altaNueva": 1, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 1, "netaAltaNueva": 1}, {"fecha": "2026-07-11", "agente": "ag_lim2_2401", "dni": "76543211", "nombre": "RAMOS TORRES LUIS ALBERTO", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 1, "horas": 9.0, "fibra": 0, "fijo": 1, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 1, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-11", "agente": "ag_lim2_2455", "dni": "76543212", "nombre": "QUISPE MAMANI CARLA ELENA", "estado": "NUEVO 01-04", "coordinador": "YANNINA OLIVOS", "asistencia": null, "ventas": 4, "horas": 10.0, "fibra": 2, "fijo": 0, "portabilidad": 0, "altaNueva": 1, "tv": 1, "netaFibra": 2, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 1}, {"fecha": "2026-07-11", "agente": "ag_lim2_2478", "dni": "76543213", "nombre": "FLORES VEGA JORGE LUIS", "estado": "NUEVO 15-05", "coordinador": "YANNINA OLIVOS", "asistencia": "ASJ", "ventas": 2, "horas": 0, "fibra": 1, "fijo": 0, "portabilidad": 0, "altaNueva": 1, "tv": 0, "netaFibra": 1, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 1}, {"fecha": "2026-07-11", "agente": "ag_lim1_1187", "dni": "76543214", "nombre": "CHAVEZ RUIZ ANA LUCIA", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "LIC", "ventas": 0, "horas": 7.5, "fibra": 0, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-11", "agente": "ag_lim2_2501", "dni": "76543215", "nombre": "SILVA CASTRO PEDRO PABLO", "estado": "NUEVO 22/06", "coordinador": "YANNINA OLIVOS", "asistencia": "C", "ventas": 3, "horas": 0, "fibra": 1, "fijo": 1, "portabilidad": 0, "altaNueva": 0, "tv": 1, "netaFibra": 1, "netaFijo": 1, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-12", "agente": "ag_lim2_2393", "dni": "76543210", "nombre": "GARCIA PEREZ MARIA JOSE", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 3, "horas": 9.5, "fibra": 2, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 1, "netaFibra": 1, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-12", "agente": "ag_lim2_2401", "dni": "76543211", "nombre": "RAMOS TORRES LUIS ALBERTO", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "C", "ventas": 4, "horas": 8.0, "fibra": 2, "fijo": 0, "portabilidad": 2, "altaNueva": 0, "tv": 0, "netaFibra": 2, "netaFijo": 0, "netaPortabilidad": 2, "netaAltaNueva": 0}, {"fecha": "2026-07-12", "agente": "ag_lim2_2455", "dni": "76543212", "nombre": "QUISPE MAMANI CARLA ELENA", "estado": "NUEVO 01-04", "coordinador": "YANNINA OLIVOS", "asistencia": "C", "ventas": 3, "horas": 9.0, "fibra": 1, "fijo": 0, "portabilidad": 2, "altaNueva": 0, "tv": 0, "netaFibra": 1, "netaFijo": 0, "netaPortabilidad": 2, "netaAltaNueva": 0}, {"fecha": "2026-07-12", "agente": "ag_lim2_2478", "dni": "76543213", "nombre": "FLORES VEGA JORGE LUIS", "estado": "NUEVO 15-05", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 3, "horas": 7.5, "fibra": 2, "fijo": 0, "portabilidad": 1, "altaNueva": 0, "tv": 0, "netaFibra": 2, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-12", "agente": "ag_lim1_1187", "dni": "76543214", "nombre": "CHAVEZ RUIZ ANA LUCIA", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "LIC", "ventas": 3, "horas": 10.0, "fibra": 2, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 1, "netaFibra": 1, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-12", "agente": "ag_lim2_2501", "dni": "76543215", "nombre": "SILVA CASTRO PEDRO PABLO", "estado": "NUEVO 22/06", "coordinador": "YANNINA OLIVOS", "asistencia": "DM", "ventas": 1, "horas": 9.2, "fibra": 0, "fijo": 1, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 1, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-13", "agente": "ag_lim2_2393", "dni": "76543210", "nombre": "GARCIA PEREZ MARIA JOSE", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "LIC", "ventas": 2, "horas": 8.5, "fibra": 0, "fijo": 0, "portabilidad": 2, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 2, "netaAltaNueva": 0}, {"fecha": "2026-07-13", "agente": "ag_lim2_2401", "dni": "76543211", "nombre": "RAMOS TORRES LUIS ALBERTO", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 1, "horas": 8.5, "fibra": 0, "fijo": 0, "portabilidad": 0, "altaNueva": 1, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-13", "agente": "ag_lim2_2455", "dni": "76543212", "nombre": "QUISPE MAMANI CARLA ELENA", "estado": "NUEVO 01-04", "coordinador": "YANNINA OLIVOS", "asistencia": "LIC", "ventas": 3, "horas": 0, "fibra": 0, "fijo": 0, "portabilidad": 1, "altaNueva": 1, "tv": 1, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 1, "netaAltaNueva": 1}, {"fecha": "2026-07-13", "agente": "ag_lim2_2478", "dni": "76543213", "nombre": "FLORES VEGA JORGE LUIS", "estado": "NUEVO 15-05", "coordinador": "YANNINA OLIVOS", "asistencia": "DM", "ventas": 5, "horas": 10.0, "fibra": 2, "fijo": 0, "portabilidad": 2, "altaNueva": 1, "tv": 0, "netaFibra": 2, "netaFijo": 0, "netaPortabilidad": 1, "netaAltaNueva": 1}, {"fecha": "2026-07-13", "agente": "ag_lim1_1187", "dni": "76543214", "nombre": "CHAVEZ RUIZ ANA LUCIA", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": null, "ventas": 0, "horas": 7.5, "fibra": 0, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-13", "agente": "ag_lim2_2501", "dni": "76543215", "nombre": "SILVA CASTRO PEDRO PABLO", "estado": "NUEVO 22/06", "coordinador": "YANNINA OLIVOS", "asistencia": null, "ventas": 0, "horas": 9.0, "fibra": 0, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-14", "agente": "ag_lim2_2393", "dni": "76543210", "nombre": "GARCIA PEREZ MARIA JOSE", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "C", "ventas": 2, "horas": 9.5, "fibra": 2, "fijo": 0, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 2, "netaFijo": 0, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-14", "agente": "ag_lim2_2401", "dni": "76543211", "nombre": "RAMOS TORRES LUIS ALBERTO", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": null, "ventas": 1, "horas": 8.5, "fibra": 0, "fijo": 1, "portabilidad": 0, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 1, "netaPortabilidad": 0, "netaAltaNueva": 0}, {"fecha": "2026-07-14", "agente": "ag_lim2_2455", "dni": "76543212", "nombre": "QUISPE MAMANI CARLA ELENA", "estado": "NUEVO 01-04", "coordinador": "YANNINA OLIVOS", "asistencia": "A", "ventas": 3, "horas": 0, "fibra": 1, "fijo": 0, "portabilidad": 2, "altaNueva": 0, "tv": 0, "netaFibra": 1, "netaFijo": 0, "netaPortabilidad": 1, "netaAltaNueva": 0}, {"fecha": "2026-07-14", "agente": "ag_lim2_2478", "dni": "76543213", "nombre": "FLORES VEGA JORGE LUIS", "estado": "NUEVO 15-05", "coordinador": "YANNINA OLIVOS", "asistencia": null, "ventas": 1, "horas": 8.5, "fibra": 0, "fijo": 0, "portabilidad": 1, "altaNueva": 0, "tv": 0, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 1, "netaAltaNueva": 0}, {"fecha": "2026-07-14", "agente": "ag_lim1_1187", "dni": "76543214", "nombre": "CHAVEZ RUIZ ANA LUCIA", "estado": "ANTIGUO", "coordinador": "YANNINA OLIVOS", "asistencia": "DM", "ventas": 2, "horas": 7.5, "fibra": 0, "fijo": 0, "portabilidad": 1, "altaNueva": 0, "tv": 1, "netaFibra": 0, "netaFijo": 0, "netaPortabilidad": 1, "netaAltaNueva": 0}, {"fecha": "2026-07-14", "agente": "ag_lim2_2501", "dni": "76543215", "nombre": "SILVA CASTRO PEDRO PABLO", "estado": "NUEVO 22/06", "coordinador": "YANNINA OLIVOS", "asistencia": null, "ventas": 2, "horas": 7.5, "fibra": 1, "fijo": 0, "portabilidad": 1, "altaNueva": 0, "tv": 0, "netaFibra": 1, "netaFijo": 0, "netaPortabilidad": 1, "netaAltaNueva": 0}];
+(function(){
+"use strict";
+
+/* ========================= UTILIDADES DE FECHA ========================= */
+function parseISODate(s, order){
+  // CORRECCIÓN de fechas distorsionadas con Google Sheets: el CSV publicado puede
+  // entregar las fechas en formato M/D/AAAA (según la configuración regional de la
+  // hoja), y antes siempre se asumía D/M/AAAA, con lo que "7/1/2026" (1 de julio)
+  // se leía como 7 de enero. Ahora las formas ambiguas a/b/AAAA se resuelven con
+  // el orden detectado en el propio dataset (ver detectDateOrder) o, si un valor
+  // es inequívoco (una de las partes > 12), por sí mismo.
+  if(!s) return null;
+  if(s instanceof Date) return new Date(s.getFullYear(),s.getMonth(),s.getDate());
+  var parts = String(s).trim().split(/[-\/T ]/);
+  if(parts.length>=3){
+    var a=+parts[0], b=+parts[1], c=+parts[2];
+    if(a>31) return new Date(a, b-1, c);       // AAAA-MM-DD
+    if(c>31){                                   // a/b/AAAA
+      if(a>12) return new Date(c, b-1, a);      // a solo puede ser día  -> D/M/AAAA
+      if(b>12) return new Date(c, a-1, b);      // b solo puede ser día  -> M/D/AAAA
+      if(order==='MDY') return new Date(c, a-1, b);
+      return new Date(c, b-1, a);               // por defecto D/M/AAAA (formato local)
+    }
+    return new Date(c, b-1, a);
+  }
+  var d2 = new Date(s);
+  return isNaN(d2) ? null : d2;
+}
+
+// Detecta si las fechas en texto del dataset vienen como D/M/AAAA o M/D/AAAA,
+// contando los valores inequívocos (parte > 12) de fecha y fecha de ingreso.
+function detectDateOrder(rows){
+  var dmy=0, mdy=0;
+  rows.forEach(function(r){
+    [r.fecha, r.fechaIngreso].forEach(function(v){
+      if(v==null || v instanceof Date) return;
+      var p = String(v).trim().split(/[-\/T ]/);
+      if(p.length<3) return;
+      var a=+p[0], b=+p[1];
+      if(isNaN(a)||isNaN(b)||a>31) return;      // ISO u otro formato no ambiguo
+      if(a>12) dmy++;
+      else if(b>12) mdy++;
+    });
+  });
+  if(mdy>dmy) return 'MDY';
+  if(dmy>mdy) return 'DMY';
+  return DATE_ORDER_DEFAULT; // sin evidencia: usa el valor por defecto del origen actual
+}
+function toISO(d){
+  if(!d) return null;
+  var y=d.getFullYear(), m=('0'+(d.getMonth()+1)).slice(-2), day=('0'+d.getDate()).slice(-2);
+  return y+'-'+m+'-'+day;
+}
+function fmtShort(d){
+  if(!d) return '';
+  var dd=('0'+d.getDate()).slice(-2), mm=('0'+(d.getMonth()+1)).slice(-2);
+  return dd+'/'+mm;
+}
+var DIAS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+var MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+function isoWeekInfo(d){
+  var date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  var dayNum = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+  var yearStart = new Date(Date.UTC(date.getUTCFullYear(),0,1));
+  var weekNo = Math.ceil((((date - yearStart) / 86400000) + 1)/7);
+  return {year:date.getUTCFullYear(), week:weekNo};
+}
+function weekKey(d){ var i=isoWeekInfo(d); return i.year+'-W'+('0'+i.week).slice(-2); }
+function monthKey(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2); }
+function monthLabel(key){ var p=key.split('-'); return MESES[+p[1]-1]+' '+p[0]; }
+
+/* Monday-Sunday range label for a week key, derived from data */
+function weekRangeLabel(dates){
+  if(!dates.length) return '';
+  var min=dates[0], max=dates[dates.length-1];
+  return fmtShort(min)+' – '+fmtShort(max);
+}
+
+/* ========================= COLOR SCALE ========================= */
+function hexToRgb(hex){
+  hex=hex.replace('#','');
+  return [parseInt(hex.substring(0,2),16),parseInt(hex.substring(2,4),16),parseInt(hex.substring(4,6),16)];
+}
+function rgbToHex(rgb){
+  return '#'+rgb.map(function(v){return ('0'+Math.round(Math.max(0,Math.min(255,v))).toString(16)).slice(-2);}).join('');
+}
+function lerp(a,b,t){return a+(b-a)*t;}
+var SCALE_STOPS = [
+  {r:0.0, c:'#D6483C'},
+  {r:0.7, c:'#D98A1F'},
+  {r:1.0, c:'#1E9E5A'},
+  {r:1.4, c:'#0F6B3C'}
+];
+function colorForRatio(ratio){
+  if(ratio==null || isNaN(ratio)) return '#C7CDD6';
+  var r = Math.max(0, Math.min(1.4, ratio));
+  for(var i=0;i<SCALE_STOPS.length-1;i++){
+    var s0=SCALE_STOPS[i], s1=SCALE_STOPS[i+1];
+    if(r>=s0.r && r<=s1.r){
+      var t = (r-s0.r)/(s1.r-s0.r || 1);
+      var c0=hexToRgb(s0.c), c1=hexToRgb(s1.c);
+      return rgbToHex([lerp(c0[0],c1[0],t),lerp(c0[1],c1[1],t),lerp(c0[2],c1[2],t)]);
+    }
+  }
+  return SCALE_STOPS[SCALE_STOPS.length-1].c;
+}
+function classForRatio(ratio){
+  if(ratio>=1) return 'green';
+  if(ratio>=0.7) return 'amber';
+  return 'red';
+}
+function badgeHTML(ratio){
+  var cls = classForRatio(ratio);
+  var pct = isFinite(ratio) ? Math.round(ratio*100) : 0;
+  return '<span class="badge '+cls+'"><span class="semaforo '+cls+'"></span>'+pct+'%</span>';
+}
+
+/* ========================= ESTADO GLOBAL ========================= */
+var RAW = [];          // dataset normalizado completo
+var APP_VERSION = 'v10'; // sello visible en la píldora superior para verificar qué versión del archivo está corriendo
+var META = {fileName:'FINETWORK_MATRIZ.xlsx (datos de ejemplo)', rowCount:0};
+var GOALS = {ventasDia:1, horasDia:8, sph:0.12};
+var FILTERS = {desde:null, hasta:null, semana:'', mes:'', asesores:null, equipos:null, estados:null, campGrupo:'', campanas:null};
+var CHARTS = {};
+
+/* ========================= FUENTE DE DATOS (NUEVO) =========================
+   CORRECCIÓN DE RAÍZ del bug "el dashboard no actualiza los datos":
+   1) El <input type="file"> nunca reseteaba su valor tras leer un archivo. Si el
+      usuario volvía a seleccionar un archivo con el MISMO nombre (lo habitual al
+      reemplazar el Excel del día), el navegador no siempre dispara el evento
+      'change' porque su "valor" interno no cambia -> el dashboard seguía usando
+      los datos previos en memoria. Se corrige reseteando fileInput.value tras
+      cada carga (ver handleFileUpload) y, además:
+   2) Se añade soporte para la File System Access API (Chrome/Edge). Al elegir el
+      archivo con "Seleccionar archivo" se guarda un "handle" real al archivo en
+      disco. El botón "Actualizar datos" vuelve a leer ESE archivo desde disco
+      (fileHandle.getFile()) sin abrir el diálogo de nuevo y SIN depender del
+      evento 'change', que es la causa real de que "sustituir el archivo" no se
+      reflejara. En navegadores sin esta API (Firefox/Safari) se usa un fallback
+      automático al selector de archivos clásico.
+   3) DATA_URL (opcional): si despliegas este HTML en un hosting (ver sección de
+      comentarios al final del archivo), puedes apuntar aquí a un CSV/XLSX con URL
+      estable (ej. un archivo dentro del mismo repositorio, o un Google Sheet
+      publicado como CSV). El panel lo descargará solo al cargar la página y cada
+      vez que pulses "Actualizar datos", con cache-busting para evitar que el
+      navegador sirva una copia antigua desde caché. Déjalo en '' para desactivar
+      y trabajar solo con carga manual de archivo (modo por defecto).
+============================================================================= */
+var DATA_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSVYNyOYWayG9Y8fOrFexSLMDbG6e0Ju7SQAu1Q3CyPteWjcTE9Xe2SRLNxN6R9jxqzH6ZKlmYIWj1Q/pub?output=csv'; // Hoja "Finetwork" publicada como CSV. Si falla (CORS, hoja movida), cae automáticamente a los datos de ejemplo embebidos.
+var EXTRA_COLUMNS = []; // encabezados adicionales detectados en la última carga
+var EXTRA_NUMERIC_COLS = []; // subconjunto 100% numérico (genera KPI y columna en el ranking)
+var RANKING_EXTRA_MAX = 8;   // máx. de columnas nuevas mostradas en el ranking/KPIs
+
+// Determina qué columnas adicionales son completamente numéricas en el dataset cargado
+function computeExtraNumericCols(){
+  EXTRA_NUMERIC_COLS = EXTRA_COLUMNS.filter(function(c){
+    var n=0, ok=true;
+    for(var i=0;i<RAW.length && ok;i++){
+      var v = RAW[i].extras ? RAW[i].extras[c] : null;
+      if(v==null || v==='') continue;
+      if(toNum(v)==null) ok=false; else n++;
+    }
+    return ok && n>0;
+  });
+}
+var DATE_ORDER_DEFAULT = 'DMY'; // orden de fecha cuando el dataset no trae valores inequívocos; se cambia a 'MDY' al leer de Google Sheets
+var fileHandle = null;       // handle de File System Access API (si el navegador lo soporta)
+var lastLoadedFile = null;   // último File cargado manualmente (fallback sin handle)
+var supportsFSAccess = typeof window.showOpenFilePicker === 'function';
+
+// Convierte a número aceptando decimales con coma (posible formato del CSV de
+// Google Sheets según la configuración regional de la hoja). Devuelve null si
+// el valor no es numérico.
+function toNum(v){
+  if(v==null || v==='') return null;
+  if(typeof v==='number') return isNaN(v) ? null : v;
+  var n = +String(v).trim().replace(/\s/g,'').replace(',','.');
+  return isNaN(n) ? null : n;
+}
+
+function normalizeEstado(e){
+  if(!e) return 'N/D';
+  var s = String(e).trim().toUpperCase();
+  // Origen Vodafone/Lowi: la columna de estado es "ACTIVO" (valores ACTIVO / BAJA)
+  if(s.indexOf('ACTIVO')===0) return 'ACTIVO';
+  if(s.indexOf('BAJA')===0) return 'BAJA';
+  // Compatibilidad con el origen Finetwork anterior (NUEVO / ANTIGUO)
+  if(s.indexOf('NUEVO')===0) return 'NUEVO';
+  if(s.indexOf('ANTIGUO')===0) return 'ANTIGUO';
+  return s;
+}
+
+/* Agrupación de campañas Vodafone/Lowi: el filtro principal usa el "grupo"
+   (VDF* -> Vodafone, LOWI* -> Lowi); otras campañas (p.ej. NO DOTACION)
+   solo aparecen con el grupo "Todos". */
+function campGroupOf(c){
+  if(!c) return 'OTROS';
+  var s = String(c).trim().toUpperCase();
+  if(s.indexOf('LOWI')===0) return 'LOWI';
+  if(s.indexOf('VDF')===0 || s.indexOf('VODAFONE')===0) return 'VDF';
+  return 'OTROS';
+}
+
+function ingestRows(rows){
+  var out = [];
+  var dateOrder = detectDateOrder(rows); // un solo orden coherente para todo el archivo
+  rows.forEach(function(r){
+    var d = parseISODate(r.fecha, dateOrder);
+    if(!d) return;
+    var vNum = toNum(r.ventas);
+    var ventas = vNum==null ? 0 : vNum;
+    // Ventas Netas totales (Finetwork) = Netas Fibra + Netas Fijo + Netas Portabilidad
+    // + Netas Alta nueva. TV no tiene columna neta y NO suma (regla de negocio Finetwork).
+    var netas = (toNum(r.netaFibra)||0) + (toNum(r.netaFijo)||0) + (toNum(r.netaPortabilidad)||0) + (toNum(r.netaAltaNueva)||0);
+    var asist = r.asistencia!=null ? String(r.asistencia).trim().toUpperCase() : null;
+    var fIng = r.fechaIngreso!=null ? parseISODate(r.fechaIngreso, dateOrder) : null;
+    out.push({
+      fecha: d,
+      fechaISO: toISO(d),
+      agente: r.agente!=null ? String(r.agente) : (r.nombre||'—'),
+      nombre: r.nombre!=null ? String(r.nombre).trim() : String(r.agente||'Sin nombre'),
+      cohorte: normalizeEstado(r.estado),      // ANTIGUO / NUEVO / "NUEVO dd-mm" (etiqueta, no filtra bajas)
+      estado: normalizeEstado(r.estadoActivo || 'ACTIVO'), // ACTIVO/BAJA si la hoja trae esa columna; si no, todos ACTIVO
+      equipo: r.coordinador!=null ? String(r.coordinador).trim() : 'Sin equipo',
+      asistencia: asist,
+      campana: r.campana!=null ? String(r.campana).trim() : 'Sin campaña',
+      fechaIngreso: fIng,
+      extras: r.extras || {},
+      ventas: ventas,
+      fibra: toNum(r.fibra)||0,
+      fijo: toNum(r.fijo)||0,
+      portabilidad: toNum(r.portabilidad)||0,
+      altaNueva: toNum(r.altaNueva)||0,
+      tv: toNum(r.tv)||0,
+      ventasNetas: netas, // suma de las 4 columnas Netas del archivo Finetwork
+      horas: toNum(r.horas)==null ? 0 : toNum(r.horas)
+    });
+  });
+  out.sort(function(a,b){ return a.fecha-b.fecha; });
+  return out;
+}
+
+/* ========================= CARGA INICIAL ========================= */
+function applyEmbeddedData(){
+  // Dataset embebido al generar este archivo (FINETWORK_MATRIZ.xlsx).
+  // Se usa como datos iniciales y como último recurso si DATA_URL falla o está desactivado.
+  RAW = ingestRows(window.__RAW_DATA__ || []);
+  META.fileName = 'FINETWORK_MATRIZ.xlsx (datos embebidos)';
+  META.rowCount = RAW.length;
+  suggestGoalsFromData();
+}
+
+function suggestGoalsFromData(){
+  // Metas por defecto sugeridas a partir del propio dataset (solo si aún no se han tocado)
+  var totalVentas=0, totalHoras=0;
+  RAW.forEach(function(r){ totalVentas+=r.ventas; totalHoras+=r.horas; });
+  if(totalHoras>0){ GOALS.sph = Math.round((totalVentas/totalHoras)*1.15*100)/100; }
+}
+
+function loadInitialData(){
+  bindStaticEvents(); // se enlazan primero para que los botones respondan aunque el fetch tarde
+  if(DATA_URL){
+    // Modo hosting: intenta descargar el archivo configurado; si falla (CORS, ruta
+    // incorrecta, o el HTML se abrió como file:// local sin servidor), usa el dataset embebido.
+    fetchAndLoadFromURL(DATA_URL, true);
+  } else {
+    applyEmbeddedData();
+    EXTRA_COLUMNS = []; EXTRA_NUMERIC_COLS = [];
+    buildFilterOptions();
+    document.getElementById('fileMetaLabel').textContent = META.fileName+' · '+RAW.length+' filas · '+APP_VERSION;
+    applyGoalsToInputs();
+    renderAll();
+  }
+}
+
+/* ========================= OPCIONES DE FILTRO ========================= */
+var OPTIONS = {asesores:[], equipos:[], estados:[], semanas:[], meses:[], campanas:[]};
+
+function buildFilterOptions(){
+  var mapAsesor={}, mapEquipo={}, setEstado={}, mapSemana={}, mapMes={}, setCampana={};
+  RAW.forEach(function(r){
+    if(!mapAsesor[r.agente]) mapAsesor[r.agente]={agente:r.agente, nombre:r.nombre};
+    mapEquipo[r.equipo]=true;
+    setEstado[r.estado]=true;
+    setCampana[r.campana]=true;
+    var wk=weekKey(r.fecha);
+    if(!mapSemana[wk]) mapSemana[wk]=[];
+    mapSemana[wk].push(r.fecha);
+    mapMes[monthKey(r.fecha)]=true;
+  });
+  OPTIONS.asesores = Object.keys(mapAsesor).map(function(k){return mapAsesor[k];}).sort(function(a,b){return a.nombre.localeCompare(b.nombre);});
+  OPTIONS.equipos = Object.keys(mapEquipo).sort();
+  OPTIONS.estados = Object.keys(setEstado).sort();
+  OPTIONS.semanas = Object.keys(mapSemana).sort().map(function(k){
+    var dates=mapSemana[k].slice().sort(function(a,b){return a-b;});
+    return {key:k, label:'Sem. '+k.split('-W')[1]+' ('+weekRangeLabel(dates)+')'};
+  });
+  OPTIONS.meses = Object.keys(mapMes).sort().map(function(k){return {key:k,label:monthLabel(k)};});
+
+  // fecha min/max
+  if(RAW.length){
+    document.getElementById('fDesde').value = toISO(RAW[0].fecha);
+    document.getElementById('fHasta').value = toISO(RAW[RAW.length-1].fecha);
+    document.getElementById('fDesde').min = toISO(RAW[0].fecha);
+    document.getElementById('fDesde').max = toISO(RAW[RAW.length-1].fecha);
+    document.getElementById('fHasta').min = toISO(RAW[0].fecha);
+    document.getElementById('fHasta').max = toISO(RAW[RAW.length-1].fecha);
+  }
+
+  var semSel = document.getElementById('fSemana');
+  semSel.innerHTML = '<option value="">Todas</option>' + OPTIONS.semanas.map(function(s){return '<option value="'+s.key+'">'+s.label+'</option>';}).join('');
+  var mesSel = document.getElementById('fMes');
+  mesSel.innerHTML = '<option value="">Todos</option>' + OPTIONS.meses.map(function(m){return '<option value="'+m.key+'">'+m.label+'</option>';}).join('');
+
+  buildMultiselect('fAsesorPanel','fAsesorBtn',OPTIONS.asesores.map(function(a){return {value:a.agente,label:a.nombre};}), 'asesores');
+  buildMultiselect('fEquipoPanel','fEquipoBtn',OPTIONS.equipos.map(function(e){return {value:e,label:e};}), 'equipos');
+  buildMultiselect('fEstadoPanel','fEstadoBtn',OPTIONS.estados.map(function(e){return {value:e,label:e};}), 'estados');
+
+  // Campañas detectadas en el archivo (dinámicas: se reconstruyen en cada carga)
+  OPTIONS.campanas = Object.keys(setCampana).sort();
+  rebuildCampanaOptions();
+}
+
+/* Reconstruye el multiselect de campañas según el grupo elegido (Todos/Vodafone/Lowi).
+   Se llama al cargar datos y cada vez que cambia el selector de grupo. */
+function rebuildCampanaOptions(){
+  var grupo = FILTERS.campGrupo || '';
+  var items = OPTIONS.campanas.filter(function(c){
+    return !grupo || campGroupOf(c)===grupo;
+  }).map(function(c){ return {value:c, label:c}; });
+  buildMultiselect('fCampPanel','fCampBtn', items, 'campanas');
+  document.getElementById('fCampBtn').innerHTML = 'Todas <span>▾</span>';
+}
+
+function buildMultiselect(panelId, btnId, items, filterKey){
+  var panel = document.getElementById(panelId);
+  var html = '<div class="msact"><button type="button" data-act="all">Todos</button><button type="button" data-act="none">Ninguno</button></div>';
+  html += items.map(function(it){
+    return '<label><input type="checkbox" value="'+it.value.replace(/"/g,'&quot;')+'" checked> '+it.label+'</label>';
+  }).join('');
+  panel.innerHTML = html;
+  panel.querySelectorAll('input[type=checkbox]').forEach(function(cb){
+    cb.addEventListener('change', function(){ syncMultiselect(panelId, btnId, filterKey, items.length); });
+  });
+  panel.querySelector('[data-act=all]').addEventListener('click', function(){
+    panel.querySelectorAll('input[type=checkbox]').forEach(function(cb){cb.checked=true;});
+    syncMultiselect(panelId, btnId, filterKey, items.length);
+  });
+  panel.querySelector('[data-act=none]').addEventListener('click', function(){
+    panel.querySelectorAll('input[type=checkbox]').forEach(function(cb){cb.checked=false;});
+    syncMultiselect(panelId, btnId, filterKey, items.length);
+  });
+  FILTERS[filterKey] = null; // null = todos
+}
+
+function syncMultiselect(panelId, btnId, filterKey, total){
+  var panel = document.getElementById(panelId);
+  var checked = Array.prototype.slice.call(panel.querySelectorAll('input[type=checkbox]:checked')).map(function(cb){return cb.value;});
+  var btn = document.getElementById(btnId);
+  if(checked.length===total || checked.length===0){
+    FILTERS[filterKey] = null;
+    btn.innerHTML = (checked.length===0 ? 'Ninguno' : 'Todos') + ' <span>▾</span>';
+  } else {
+    FILTERS[filterKey] = checked;
+    btn.innerHTML = checked.length+' seleccionado(s) <span>▾</span>';
+  }
+  renderAll();
+}
+
+/* ========================= EVENTOS ESTÁTICOS ========================= */
+function bindStaticEvents(){
+  document.getElementById('fDesde').addEventListener('change', function(e){FILTERS.desde=e.target.value; renderAll();});
+  document.getElementById('fHasta').addEventListener('change', function(e){FILTERS.hasta=e.target.value; renderAll();});
+  document.getElementById('fSemana').addEventListener('change', function(e){
+    FILTERS.semana = e.target.value;
+    if(e.target.value){
+      var wk = OPTIONS.semanas.find(function(s){return s.key===e.target.value;});
+      var datesInWeek = RAW.filter(function(r){return weekKey(r.fecha)===e.target.value;}).map(function(r){return r.fecha;});
+      if(datesInWeek.length){
+        datesInWeek.sort(function(a,b){return a-b;});
+        document.getElementById('fDesde').value = toISO(datesInWeek[0]);
+        document.getElementById('fHasta').value = toISO(datesInWeek[datesInWeek.length-1]);
+        FILTERS.desde = toISO(datesInWeek[0]);
+        FILTERS.hasta = toISO(datesInWeek[datesInWeek.length-1]);
+      }
+    }
+    renderAll();
+  });
+  document.getElementById('fMes').addEventListener('change', function(e){
+    FILTERS.mes = e.target.value;
+    if(e.target.value){
+      var datesInMonth = RAW.filter(function(r){return monthKey(r.fecha)===e.target.value;}).map(function(r){return r.fecha;});
+      if(datesInMonth.length){
+        datesInMonth.sort(function(a,b){return a-b;});
+        document.getElementById('fDesde').value = toISO(datesInMonth[0]);
+        document.getElementById('fHasta').value = toISO(datesInMonth[datesInMonth.length-1]);
+        FILTERS.desde = toISO(datesInMonth[0]);
+        FILTERS.hasta = toISO(datesInMonth[datesInMonth.length-1]);
+      }
+    }
+    renderAll();
+  });
+  document.getElementById('fCampGrupo').addEventListener('change', function(e){
+    FILTERS.campGrupo = e.target.value;
+    FILTERS.campanas = null;                 // al cambiar de marca, se limpia la selección de campañas
+    rebuildCampanaOptions();                 // y se reconstruyen las opciones disponibles
+    renderAll();
+  });
+  document.getElementById('resetFilters').addEventListener('click', function(){
+    FILTERS.semana=''; FILTERS.mes='';
+    document.getElementById('fSemana').value='';
+    document.getElementById('fMes').value='';
+    if(RAW.length){
+      document.getElementById('fDesde').value = toISO(RAW[0].fecha);
+      document.getElementById('fHasta').value = toISO(RAW[RAW.length-1].fecha);
+      FILTERS.desde = toISO(RAW[0].fecha);
+      FILTERS.hasta = toISO(RAW[RAW.length-1].fecha);
+    }
+    ['fAsesorPanel','fEquipoPanel','fEstadoPanel','fCampPanel'].forEach(function(pid){
+      document.querySelectorAll('#'+pid+' input[type=checkbox]').forEach(function(cb){cb.checked=true;});
+    });
+    FILTERS.asesores=null; FILTERS.equipos=null; FILTERS.estados=null;
+    FILTERS.campGrupo=''; FILTERS.campanas=null;
+    document.getElementById('fCampGrupo').value='';
+    rebuildCampanaOptions();
+    document.getElementById('fAsesorBtn').innerHTML='Todos <span>▾</span>';
+    document.getElementById('fEquipoBtn').innerHTML='Todos <span>▾</span>';
+    document.getElementById('fEstadoBtn').innerHTML='Todos <span>▾</span>';
+    renderAll();
+  });
+
+  document.querySelectorAll('.multiselect-btn').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var panel = btn.parentElement.querySelector('.multiselect-panel');
+      var wasOpen = panel.classList.contains('open');
+      document.querySelectorAll('.multiselect-panel').forEach(function(p){p.classList.remove('open');});
+      if(!wasOpen) panel.classList.add('open');
+    });
+  });
+  document.addEventListener('click', function(){ document.querySelectorAll('.multiselect-panel').forEach(function(p){p.classList.remove('open');}); });
+  document.querySelectorAll('.multiselect-panel').forEach(function(p){ p.addEventListener('click', function(e){e.stopPropagation();}); });
+
+  document.getElementById('goalsToggle').addEventListener('click', function(){
+    document.getElementById('goalsPanel').classList.toggle('open');
+  });
+  ['goalVentas','goalHoras','goalSPH'].forEach(function(id){
+    document.getElementById(id).addEventListener('input', function(){
+      GOALS.ventasDia = +document.getElementById('goalVentas').value || 0.0001;
+      GOALS.horasDia = +document.getElementById('goalHoras').value || 0.0001;
+      GOALS.sph = +document.getElementById('goalSPH').value || 0.0001;
+      renderAll();
+    });
+  });
+
+  document.getElementById('uploadBtn').addEventListener('click', pickFile);
+  document.getElementById('fileInput').addEventListener('change', handleFileUpload);
+  document.getElementById('refreshBtn').addEventListener('click', refreshData);
+
+  document.getElementById('exportRankingBtn').addEventListener('click', exportRankingCSV);
+
+  // subnav scroll spy + smooth scroll
+  document.querySelectorAll('.subnav a').forEach(function(a){
+    a.addEventListener('click', function(e){
+      e.preventDefault();
+      var target = document.querySelector(a.getAttribute('href'));
+      if(target) target.scrollIntoView({behavior:'smooth', block:'start'});
+    });
+  });
+  var sections = Array.prototype.slice.call(document.querySelectorAll('.section'));
+  // Auto-sincronización con el Sheet publicado (ver bloque de fetchAndLoadFromURL)
+  setInterval(autoCheckForUpdates, AUTO_REFRESH_MS);
+  window.addEventListener('focus', autoCheckForUpdates);
+
+  window.addEventListener('scroll', function(){
+    var pos = window.scrollY + 130;
+    var current = sections[0];
+    sections.forEach(function(s){ if(s.offsetTop <= pos) current = s; });
+    document.querySelectorAll('.subnav a').forEach(function(a){
+      a.classList.toggle('active', a.getAttribute('href')==='#'+current.id);
+    });
+  });
+}
+
+function applyGoalsToInputs(){
+  document.getElementById('goalVentas').value = GOALS.ventasDia;
+  document.getElementById('goalHoras').value = GOALS.horasDia;
+  document.getElementById('goalSPH').value = GOALS.sph;
+}
+
+/* ========================= FILTRADO ========================= */
+function getFilteredData(){
+  return RAW.filter(function(r){
+    if(FILTERS.desde && r.fechaISO < FILTERS.desde) return false;
+    if(FILTERS.hasta && r.fechaISO > FILTERS.hasta) return false;
+    if(FILTERS.asesores && FILTERS.asesores.indexOf(r.agente)===-1) return false;
+    if(FILTERS.equipos && FILTERS.equipos.indexOf(r.equipo)===-1) return false;
+    if(FILTERS.estados && FILTERS.estados.indexOf(r.estado)===-1) return false;
+    if(FILTERS.campGrupo && campGroupOf(r.campana)!==FILTERS.campGrupo) return false;
+    if(FILTERS.campanas && FILTERS.campanas.indexOf(r.campana)===-1) return false;
+    return true;
+  });
+}
+
+/* ========================= RENDER MAESTRO ========================= */
+var rankingSort = {key:'periodo', dir:-1};
+var sphSort = {key:'sph', dir:-1};
+
+function renderAll(){
+  var data = getFilteredData();
+  document.getElementById('resumenSub').textContent = data.length ? (data.length+' registros en el periodo filtrado') : '';
+  if(!data.length){
+    document.getElementById('kpiGrid').innerHTML = '<div class="empty-state" style="grid-column:1/-1;">No hay datos para los filtros seleccionados.</div>';
+    ['rankingTable','sphTable','antiguedadTable'].forEach(function(id){ document.querySelector('#'+id+' tbody').innerHTML='<tr><td colspan="10" class="empty-state">Sin datos</td></tr>'; });
+    document.getElementById('heatmapTable').innerHTML='<tr><td class="empty-state">Sin datos</td></tr>';
+    return;
+  }
+  updatePeriodLabel(data);
+  var agg = aggregateByAgent(data);
+  // NUEVO: cada sección corre en su propio try/catch. Antes, un error en UNA
+  // sección (p.ej. Evolutivo) interrumpía la ejecución y dejaba TODAS las
+  // secciones posteriores (Asistencia, etc.) en blanco sin ningún aviso. Ahora
+  // un fallo puntual queda aislado, se registra en consola y el resto del panel
+  // sigue funcionando con normalidad.
+  runSection('KPIs', function(){ renderKPIs(data, agg); });
+  runSection('Ranking de ventas', function(){ renderRanking(data, agg); });
+  runSection('Horas & SPH', function(){ renderSPHTable(data, agg); });
+  runSection('Mapa de calor', function(){ renderHeatmap(data, agg); });
+  runSection('Evolutivo', function(){ renderEvolutivo(data); });
+  runSection('Comparativa por antigüedad', function(){ renderAntiguedad(data); });
+  runSection('Columnas adicionales', function(){ renderExtras(data); });
+  runSection('Mapa de calor de nuevos', function(){ renderHeatmapNuevos(data, agg); });
+  runSection('Evolutivo semanal de nuevos', function(){ renderNuevosEvolutivo(data); });
+  runSection('Asistencia', function(){ renderAsistencia(data); });
+}
+
+function runSection(name, fn){
+  try{ fn(); }catch(err){
+    console.error('[Dashboard] Error en la sección "'+name+'":', err);
+  }
+}
+
+function updatePeriodLabel(data){
+  var min = data[0].fecha, max = data[data.length-1].fecha;
+  document.getElementById('periodLabel').textContent = 'Periodo: '+fmtShort(min)+' — '+fmtShort(max)+' de '+max.getFullYear();
+}
+
+/* ========================= AGREGACIÓN POR ASESOR ========================= */
+function aggregateByAgent(data){
+  var byAgent = {};
+  var maxDate = data[data.length-1].fecha;
+  var maxISO = toISO(maxDate);
+  var wkOfMax = weekKey(maxDate);
+  var moOfMax = monthKey(maxDate);
+
+  data.forEach(function(r){
+    var a = byAgent[r.agente];
+    if(!a){
+      a = byAgent[r.agente] = {
+        agente:r.agente, nombre:r.nombre, equipo:r.equipo, estado:r.estado,
+        hoy:0, /* VENTAS HOY: el acumulado se sigue calculando (no se muestra en UI) para poder reactivarlo */ semana:0, mes:0, periodo:0,
+        // NUEVO: acumulados de Ventas Netas (Ventas - Anulaciones), en paralelo a los brutos
+        hoyNeto:0, semanaNeto:0, mesNeto:0, periodoNeto:0,
+        horasTotal:0, diasPeriodo:0, diasConHoras:0,
+        extra:{}, // acumulados de las columnas adicionales numéricas del archivo
+        dailySPH:[], dailyVentas:{}, dailyHoras:{}, dailyVentasNetas:{}
+      };
+    }
+    for(var xi=0; xi<EXTRA_NUMERIC_COLS.length; xi++){
+      var xc = EXTRA_NUMERIC_COLS[xi];
+      var xv = r.extras ? toNum(r.extras[xc]) : null;
+      if(xv!=null) a.extra[xc] = (a.extra[xc]||0) + xv;
+    }
+    a.periodo += r.ventas;
+    a.periodoNeto += r.ventasNetas;
+    a.horasTotal += r.horas;
+    a.diasPeriodo += 1;
+    if(r.horas>0) a.diasConHoras += 1;
+    if(r.fechaISO===maxISO){ a.hoy += r.ventas; a.hoyNeto += r.ventasNetas; }
+    if(weekKey(r.fecha)===wkOfMax){ a.semana += r.ventas; a.semanaNeto += r.ventasNetas; }
+    if(monthKey(r.fecha)===moOfMax){ a.mes += r.ventas; a.mesNeto += r.ventasNetas; }
+    a.dailyVentas[r.fechaISO] = (a.dailyVentas[r.fechaISO]||0) + r.ventas;
+    a.dailyVentasNetas[r.fechaISO] = (a.dailyVentasNetas[r.fechaISO]||0) + r.ventasNetas;
+    a.dailyHoras[r.fechaISO] = (a.dailyHoras[r.fechaISO]||0) + r.horas;
+  });
+
+  var totalPeriodoTodos = 0, totalPeriodoNetoTodos = 0;
+  Object.keys(byAgent).forEach(function(k){ totalPeriodoTodos += byAgent[k].periodo; totalPeriodoNetoTodos += byAgent[k].periodoNeto; });
+
+  var list = Object.keys(byAgent).map(function(k){
+    var a = byAgent[k];
+    a.sph = a.horasTotal>0 ? a.periodo/a.horasTotal : 0;
+    a.sphNeto = a.horasTotal>0 ? a.periodoNeto/a.horasTotal : 0; // SPH sobre Ventas Netas
+    a.promedioDiario = a.diasConHoras>0 ? a.horasTotal/a.diasConHoras : 0;
+    a.participacion = totalPeriodoTodos>0 ? (a.periodo/totalPeriodoTodos*100) : 0;
+    // Participación calculada sobre Ventas Netas (para la columna/КPI equivalente en netas)
+    a.participacionNeta = totalPeriodoNetoTodos>0 ? (a.periodoNeto/totalPeriodoNetoTodos*100) : 0;
+    a.cumplimientoVentas = (GOALS.ventasDia*a.diasPeriodo)>0 ? a.periodo/(GOALS.ventasDia*a.diasPeriodo) : 0;
+    a.cumplimientoSPH = GOALS.sph>0 ? a.sph/GOALS.sph : 0;
+    a.cumplimientoSPHNeto = GOALS.sph>0 ? a.sphNeto/GOALS.sph : 0;
+    a.cumplimientoHoras = (GOALS.horasDia*a.diasPeriodo)>0 ? a.horasTotal/(GOALS.horasDia*a.diasPeriodo) : 0;
+    return a;
+  });
+
+  // Cuartiles por SPH bruto: Q1 = mejor 25% (mayor SPH) ... Q4 = peor 25%.
+  // Solo se cuartiliza a quienes tienen horas registradas; sin horas no hay SPH real -> 'N/D'.
+  var conHoras = list.filter(function(a){ return a.horasTotal>0; }).sort(function(x,y){ return y.sph-x.sph; });
+  var nCon = conHoras.length;
+  conHoras.forEach(function(a, idx){
+    var rank = nCon>1 ? idx/nCon : 0;
+    a.cuartilSPH = rank<0.25 ? 'Q1' : (rank<0.5 ? 'Q2' : (rank<0.75 ? 'Q3' : 'Q4'));
+  });
+  list.forEach(function(a){ if(a.horasTotal<=0) a.cuartilSPH = 'N/D'; });
+
+  return {list:list, totalPeriodoTodos:totalPeriodoTodos, totalPeriodoNetoTodos:totalPeriodoNetoTodos, maxDate:maxDate};
+}
+
+/* ========================= KPIs ========================= */
+function fmtNum(n, dec){
+  dec = dec==null?0:dec;
+  return n.toLocaleString('es-PE', {minimumFractionDigits:dec, maximumFractionDigits:dec});
+}
+
+function renderKPIs(data, agg){
+  var totalVentas=0, totalHoras=0, totalVentasNetas=0;
+  var totalFibra=0, totalFijo=0, totalPortabilidad=0, totalAltaNueva=0, totalTV=0;
+  data.forEach(function(r){
+    totalVentas+=r.ventas; totalHoras+=r.horas; totalVentasNetas+=r.ventasNetas;
+    totalFibra+=r.fibra; totalFijo+=r.fijo; totalPortabilidad+=r.portabilidad; totalAltaNueva+=r.altaNueva; totalTV+=r.tv;
+  });
+  var numAsesores = agg.list.length;
+  var totalAsesoresGlobal = OPTIONS.asesores.length;
+  var sphProm = totalHoras>0 ? totalVentas/totalHoras : 0;
+  var sphNetoProm = totalHoras>0 ? totalVentasNetas/totalHoras : 0;
+  var diasUnicos = {};
+  data.forEach(function(r){ diasUnicos[r.fechaISO]=true; });
+  var nDias = Object.keys(diasUnicos).length;
+
+  var mejorVendedor = agg.list.slice().sort(function(a,b){return b.periodo-a.periodo;})[0];
+  var mejorSPH = agg.list.filter(function(a){return a.horasTotal>=1;}).sort(function(a,b){return b.sph-a.sph;})[0] || agg.list[0];
+
+  var cumplimientoGlobal = (GOALS.ventasDia*numAsesores*nDias)>0 ? totalVentas/(GOALS.ventasDia*numAsesores*nDias) : 0;
+
+  // NUEVO: pie de la tarjeta "Ventas totales" incluye Ventas Netas (Ventas - Anulaciones).
+  // Si no se detectó columna de anulaciones en el archivo, Netas === Ventas y se indica igual.
+  var ventasFoot = 'Prom. '+fmtNum(numAsesores?totalVentas/numAsesores:0,1)+' por asesor · Netas: '+fmtNum(totalVentasNetas);
+
+  var cards = [
+    {label:'Ventas totales', value:fmtNum(totalVentas), foot:ventasFoot, accent:true},
+    {label:'SPH bruto promedio', value:fmtNum(sphProm,3), foot:'Meta: '+fmtNum(GOALS.sph,2), badge:sphProm/GOALS.sph},
+    {label:'SPH neto promedio', value:fmtNum(sphNetoProm,3), foot:'Sobre Ventas Netas · meta: '+fmtNum(GOALS.sph,2), badge:sphNetoProm/GOALS.sph},
+    {label:'Horas de conexión', value:fmtNum(totalHoras,1)+'h', foot:'Prom. '+fmtNum(nDias?totalHoras/nDias:0,1)+'h/día equipo'},
+    {label:'N.º de asesores', value:numAsesores, foot:'de '+totalAsesoresGlobal+' en total'},
+    {label:'Mejor vendedor', value:mejorVendedor?fmtNum(mejorVendedor.periodo):'—', name:mejorVendedor?mejorVendedor.nombre:''},
+    {label:'Mejor SPH', value:mejorSPH?fmtNum(mejorSPH.sph,3):'—', name:mejorSPH?mejorSPH.nombre:''},
+    {label:'Cumplimiento de metas', value:Math.round(cumplimientoGlobal*100)+'%', badge:cumplimientoGlobal, foot:'Ventas vs. meta configurada', accent:true}
+  ];
+
+  // DESGLOSE POR PRODUCTO (Finetwork): Fibra/Fijo/Portabilidad/Alta Nueva suman
+  // dentro de Ventas Netas totales; TV se muestra aparte porque NO suma (regla de negocio).
+  cards.push({label:'Fibra (bruto)', value:fmtNum(totalFibra), foot:'Ventas brutas del periodo'});
+  cards.push({label:'Fijo (bruto)', value:fmtNum(totalFijo), foot:'Ventas brutas del periodo'});
+  cards.push({label:'Portabilidad (bruto)', value:fmtNum(totalPortabilidad), foot:'Ventas brutas del periodo'});
+  cards.push({label:'Alta Nueva (bruto)', value:fmtNum(totalAltaNueva), foot:'Ventas brutas del periodo'});
+  cards.push({label:'TV (bruto)', value:fmtNum(totalTV), foot:'No suma a Ventas Netas totales'});
+
+  // KPIs dinámicos de columnas ADICIONALES numéricas: cualquier columna nueva
+  // 100% numérica del archivo genera su propia tarjeta con el total del periodo
+  // filtrado (máx. 4 para no desbordar la grilla; el detalle completo por asesor
+  // vive en la sección "Columnas adicionales").
+  var extrasNumericas = [];
+  EXTRA_COLUMNS.forEach(function(c){
+    var sum=0, n=0, numeric=true;
+    data.forEach(function(r){
+      var v = r.extras ? r.extras[c] : null;
+      if(v==null || v==='') return;
+      var num = toNum(v);
+      if(num==null){ numeric=false; } else { sum+=num; }
+      n++;
+    });
+    if(numeric && n>0) extrasNumericas.push({col:c, sum:sum, n:n});
+  });
+  extrasNumericas.slice(0, RANKING_EXTRA_MAX).forEach(function(e){
+    cards.push({
+      label:escapeHTML(e.col),
+      value:fmtNum(e.sum, (e.sum%1===0)?0:2),
+      foot:'Columna del archivo · '+e.n+' registro(s) en el periodo'
+    });
+  });
+
+  document.getElementById('kpiGrid').innerHTML = cards.map(function(c){
+    var badgeHtml = c.badge!=null ? '<div style="margin-top:8px;">'+badgeHTML(c.badge)+'</div>' : '';
+    var nameHtml = c.name!=null ? '<div class="name">'+escapeHTML(c.name)+'</div>' : '';
+    return '<div class="kpi'+(c.accent?' accent':'')+'">'+
+      '<div class="label">'+c.label+'</div>'+
+      '<div class="value">'+c.value+'</div>'+
+      nameHtml+
+      (c.foot?'<div class="foot">'+c.foot+'</div>':'')+
+      badgeHtml+
+    '</div>';
+  }).join('');
+}
+
+function escapeHTML(s){
+  return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
+}
+
+/* ========================= RANKING DE VENTAS ========================= */
+function renderRanking(data, agg){
+  var list = agg.list.slice();
+  var extraCols = EXTRA_NUMERIC_COLS.slice(0, RANKING_EXTRA_MAX);
+
+  // CUARTILES 1-4: se calculan sobre TODOS los asesores del periodo filtrado y
+  // de forma independiente del orden elegido en la tabla. Cuartil 1 = el 25%
+  // con más ventas del periodo; cuartil 4 = el 25% más bajo.
+  // Para cuartilizar por SPH en lugar de ventas, cambia 'periodo' por 'sph'.
+  var QUARTILE_METRIC = 'periodo';
+  var qOrden = agg.list.slice().sort(function(a,b){ return b[QUARTILE_METRIC]-a[QUARTILE_METRIC]; });
+  var nQ = qOrden.length, cuartilDe = {};
+  qOrden.forEach(function(a, i){
+    cuartilDe[a.agente] = nQ>0 ? Math.min(4, Math.floor(i*4/nQ)+1) : 1;
+  });
+  var CUARTIL_STYLE = {
+    1:'badge green',
+    2:'badge" style="background:var(--blue-100);color:var(--blue-600);',
+    3:'badge amber',
+    4:'badge red'
+  };
+
+  // Encabezado reconstruido en cada render para incluir las columnas nuevas del
+  // archivo (el orden por clic sigue funcionando: bindSortable usa delegación).
+  // VENTAS HOY (desactivado): para reactivar, añadir '<th data-key="hoy">Ventas hoy</th>' tras Equipo.
+  document.querySelector('#rankingTable thead').innerHTML = '<tr>'+
+    '<th data-key="rank">#</th>'+
+    '<th data-key="nombre">Asesor</th>'+
+    '<th data-key="equipo">Equipo</th>'+
+    '<th data-key="semana">Acum. semana</th>'+
+    '<th data-key="mes">Acum. mes</th>'+
+    '<th data-key="periodo">Ventas periodo</th>'+
+    '<th data-key="periodoNeto">Ventas Netas</th>'+
+    extraCols.map(function(c){ return '<th data-key="x:'+escapeHTML(c)+'">'+escapeHTML(c)+'</th>'; }).join('')+
+    '<th data-key="participacion">Participación</th>'+
+    '<th data-key="cumplimiento">Cumplimiento</th>'+
+    '<th data-key="cuartil">Cuartil</th>'+
+  '</tr>';
+
+  var key = rankingSort.key, dir = rankingSort.dir;
+  var sortMap = {hoy:'hoy', semana:'semana', mes:'mes', periodo:'periodo', periodoNeto:'periodoNeto', participacion:'participacion', cumplimiento:'cumplimientoVentas', nombre:'nombre', equipo:'equipo', cuartil:QUARTILE_METRIC};
+  if(key && key.indexOf('x:')===0){
+    var xcol = key.slice(2);
+    list.sort(function(a,b){ var av=a.extra[xcol]||0, bv=b.extra[xcol]||0; return dir===1 ? av-bv : bv-av; });
+  } else {
+  var sk = sortMap[key] || 'periodo';
+  if(sk!=='nombre' && sk!=='equipo'){
+    list.sort(function(a,b){ return dir===1 ? (a[sk]-b[sk]) : (b[sk]-a[sk]); });
+  } else {
+    list.sort(function(a,b){ return dir===1 ? String(a[sk]).localeCompare(String(b[sk])) : String(b[sk]).localeCompare(String(a[sk])); });
+  }
+  }
+
+  var rows = list.map(function(a, i){
+    var rankClass = i===0?'top1':i===1?'top2':i===2?'top3':'';
+    return '<tr>'+
+      '<td><span class="rank-num '+rankClass+'">'+(i+1)+'</span></td>'+
+      '<td><div class="agent-name">'+escapeHTML(a.nombre)+'</div><div class="agent-sub"><span class="tag '+((a.estado==='ACTIVO'||a.estado==='NUEVO')?'nuevo':'antiguo')+'">'+a.estado+'</span></div></td>'+
+      '<td>'+escapeHTML(a.equipo)+'</td>'+
+      /* VENTAS HOY (desactivado): '<td>'+fmtNum(a.hoy)+'</td>'+ */
+      '<td>'+fmtNum(a.semana)+'</td>'+
+      '<td>'+fmtNum(a.mes)+'</td>'+
+      '<td><strong>'+fmtNum(a.periodo)+'</strong></td>'+
+      '<td title="Ventas - Anulaciones/Cancelaciones">'+fmtNum(a.periodoNeto)+'</td>'+
+      extraCols.map(function(c){ var v=a.extra[c]||0; return '<td>'+fmtNum(v,(v%1===0)?0:2)+'</td>'; }).join('')+
+      '<td><div class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:'+Math.min(100,a.participacion)+'%"></div></div><span>'+fmtNum(a.participacion,1)+'%</span></div></td>'+
+      '<td>'+badgeHTML(a.cumplimientoVentas)+'</td>'+
+      '<td><span class="'+CUARTIL_STYLE[cuartilDe[a.agente]]+'">Q'+cuartilDe[a.agente]+'</span></td>'+
+    '</tr>';
+  }).join('');
+  document.querySelector('#rankingTable tbody').innerHTML = rows || '<tr><td colspan="'+(10+extraCols.length)+'" class="empty-state">Sin datos</td></tr>';
+  window.__lastCuartiles = cuartilDe; // para el export CSV
+  updateSortHeaders('rankingTable', rankingSort);
+  window.__lastRankingList = list; // for CSV export
+}
+
+function updateSortHeaders(tableId, sortState){
+  document.querySelectorAll('#'+tableId+' thead th').forEach(function(th){
+    th.classList.toggle('sorted', th.getAttribute('data-key')===sortState.key);
+    var base = th.textContent.replace(/[\u25B2\u25BC]/g,'').trim();
+  });
+}
+
+function bindSortable(tableId, sortState, renderFn){
+  // Delegación sobre <thead>: un único listener que sobrevive aunque el
+  // encabezado se reconstruya (necesario para las columnas dinámicas del ranking)
+  var thead = document.querySelector('#'+tableId+' thead');
+  if(!thead) return;
+  thead.addEventListener('click', function(ev){
+    var th = ev.target && ev.target.closest ? ev.target.closest('th') : null;
+    if(!th || !thead.contains(th)) return;
+    var k = th.getAttribute('data-key');
+    if(!k) return;
+    if(sortState.key===k){ sortState.dir *= -1; } else { sortState.key=k; sortState.dir = (k==='nombre'||k==='equipo') ? 1 : -1; }
+    renderFn(getFilteredData(), aggregateByAgent(getFilteredData()));
+  });
+}
+
+/* ========================= TABLA SPH ========================= */
+function renderSPHTable(data, agg){
+  var list = agg.list.slice();
+  var key = sphSort.key, dir = sphSort.dir;
+  var sortMap = {horasTotal:'horasTotal', promedioDiario:'promedioDiario', sph:'sph', cuartilSPH:'sph', sphNeto:'sphNeto', cumplimiento:'cumplimientoSPH', nombre:'nombre'};
+  var sk = sortMap[key] || 'sph';
+  if(sk==='nombre'){
+    list.sort(function(a,b){ return dir===1 ? a.nombre.localeCompare(b.nombre) : b.nombre.localeCompare(a.nombre); });
+  } else {
+    list.sort(function(a,b){ return dir===1 ? (a[sk]-b[sk]) : (b[sk]-a[sk]); });
+  }
+
+  var dates = uniqueSortedDates(data);
+  var rows = list.map(function(a, i){
+    var rankClass = i===0?'top1':i===1?'top2':i===2?'top3':'';
+    var sparkVals = dates.map(function(dISO){
+      var v = a.dailyHoras[dISO]>0 ? (a.dailyVentas[dISO]/a.dailyHoras[dISO]) : null;
+      return v;
+    });
+    return '<tr>'+
+      '<td><span class="rank-num '+rankClass+'">'+(i+1)+'</span></td>'+
+      '<td><div class="agent-name">'+escapeHTML(a.nombre)+'</div></td>'+
+      '<td>'+fmtNum(a.horasTotal,1)+'h</td>'+
+      '<td>'+fmtNum(a.promedioDiario,1)+'h</td>'+
+      '<td><strong>'+fmtNum(a.sph,3)+'</strong></td>'+
+      '<td><span class="tag '+a.cuartilSPH.toLowerCase()+'">'+a.cuartilSPH+'</span></td>'+
+      '<td>'+fmtNum(a.sphNeto,3)+'</td>'+
+      '<td>'+badgeHTML(a.cumplimientoSPH)+'</td>'+
+      '<td>'+sparkSVG(sparkVals)+'</td>'+
+    '</tr>';
+  }).join('');
+  document.querySelector('#sphTable tbody').innerHTML = rows || '<tr><td colspan="9" class="empty-state">Sin datos</td></tr>';
+  updateSortHeaders('sphTable', sphSort);
+
+  // Ranking chart (top 12 by SPH)
+  var top = list.slice().sort(function(a,b){return b.sph-a.sph;}).slice(0,12);
+  renderChart('sphRankChart','bar',{
+    labels: top.map(function(a){return shortName(a.nombre);}),
+    datasets:[{
+      label:'SPH', data: top.map(function(a){return a.sph;}),
+      backgroundColor: top.map(function(a){return colorForRatio(a.cumplimientoSPH);}),
+      borderRadius:5, maxBarThickness:22
+    }]
+  }, {indexAxis:'y', scales:{x:{beginAtZero:true, grid:{color:'#EEF1F5'}}, y:{grid:{display:false}}}, plugins:{legend:{display:false}}});
+}
+
+function shortName(n){
+  var parts = n.trim().split(/\s+/);
+  return parts.length>=2 ? parts[0]+' '+parts[parts.length-1].charAt(0)+'.' : n;
+}
+
+function sparkSVG(values){
+  var w=90,h=26,pad=3;
+  var valid = values.filter(function(v){return v!=null;});
+  if(!valid.length) return '<span style="color:var(--gray-500);font-size:11px;">sin datos</span>';
+  var min = Math.min.apply(null, valid), max = Math.max.apply(null, valid);
+  if(min===max){ min = min-0.01; max=max+0.01; }
+  var n = values.length;
+  var pts = [];
+  values.forEach(function(v,i){
+    if(v==null) return;
+    var x = pad + (i/(n-1||1))*(w-2*pad);
+    var y = h-pad - ((v-min)/(max-min))*(h-2*pad);
+    pts.push([x,y]);
+  });
+  var path = pts.map(function(p,i){return (i===0?'M':'L')+p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' ');
+  var last = pts[pts.length-1];
+  var lastVal = valid[valid.length-1];
+  var color = colorForRatio(lastVal/GOALS.sph);
+  return '<svg class="spark" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+
+    '<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'+
+    (last?'<circle cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="2.4" fill="'+color+'"/>':'')+
+  '</svg>';
+}
+
+/* ========================= HEATMAP ========================= */
+// Genera el markup (thead + filas) de un mapa de calor SPH asesor x día.
+// Lo comparten el mapa de calor principal y el de asesores nuevos.
+function heatmapMarkup(list, dates){
+  var thead = '<tr><th class="rowlabel-head">Asesor</th>' + dates.map(function(d){
+    var dt = parseISODate(d);
+    return '<th>'+DIAS[dt.getDay()]+'<br>'+fmtShort(dt)+'</th>';
+  }).join('') + '</tr>';
+  var rows = list.map(function(a){
+    var cells = dates.map(function(dISO){
+      var horas = a.dailyHoras[dISO]||0;
+      var ventas = a.dailyVentas[dISO]||0;
+      if(horas<=0){
+        return '<td class="cell empty" title="'+escapeHTML(a.nombre)+' · '+dISO+' · sin conexión">–</td>';
+      }
+      var sph = ventas/horas;
+      var ratio = GOALS.sph>0 ? sph/GOALS.sph : 0;
+      var bg = colorForRatio(ratio);
+      return '<td class="cell" style="background:'+bg+'" title="'+escapeHTML(a.nombre)+' · '+dISO+' · SPH '+sph.toFixed(3)+' ('+horas.toFixed(1)+'h, '+ventas+' ventas)">'+sph.toFixed(2)+'</td>';
+    }).join('');
+    return '<tr><td class="rowlabel">'+escapeHTML(shortName(a.nombre))+'</td>'+cells+'</tr>';
+  }).join('');
+  return thead + rows;
+}
+
+function uniqueSortedDates(data){
+  var set={};
+  data.forEach(function(r){ set[r.fechaISO]=true; });
+  return Object.keys(set).sort();
+}
+
+function renderHeatmap(data, agg){
+  var allDates = uniqueSortedDates(data);
+  // OPTIMIZACIÓN DE RENDIMIENTO: con archivos de muchos meses, el heatmap podría
+  // generar miles de celdas (asesores x días) y volverse lento de pintar/desplazar.
+  // Se limita a los últimos 60 días del periodo filtrado; para ver un rango
+  // distinto, el usuario puede acotarlo con los filtros de fecha/semana/mes.
+  var HEATMAP_MAX_DATES = 60;
+  var truncated = allDates.length > HEATMAP_MAX_DATES;
+  var dates = truncated ? allDates.slice(allDates.length - HEATMAP_MAX_DATES) : allDates;
+  var list = agg.list.slice().sort(function(a,b){ return b.sph - a.sph; });
+  document.getElementById('heatmapTable').innerHTML = heatmapMarkup(list, dates);
+
+  var heatNote = document.getElementById('heatmapTruncNote');
+  if(truncated){
+    if(!heatNote){
+      heatNote = document.createElement('div');
+      heatNote.id = 'heatmapTruncNote';
+      heatNote.style.cssText = 'font-size:11.5px;color:var(--gray-600);margin-top:8px;';
+      var legendEl = document.querySelector('#heatmap .legend');
+      legendEl.parentElement.insertBefore(heatNote, legendEl);
+    }
+    heatNote.textContent = 'Mostrando los últimos '+HEATMAP_MAX_DATES+' días de '+allDates.length+' en el periodo filtrado (por rendimiento). Acota el rango con los filtros de fecha para ver otros días.';
+  } else if(heatNote){
+    heatNote.remove();
+  }
+
+  // legend gradient
+  var stops = [];
+  for(var i=0;i<=10;i++){ stops.push(colorForRatio(i/10*1.4)); }
+  document.getElementById('legendScale').innerHTML = stops.map(function(c){return '<span style="flex:1;background:'+c+';"></span>';}).join('');
+}
+
+/* ========================= EVOLUTIVO ========================= */
+function renderEvolutivo(data){
+  var dates = uniqueSortedDates(data);
+  var byDate = {};
+  dates.forEach(function(d){ byDate[d] = {ventas:0, ventasNetas:0, horas:0}; });
+  data.forEach(function(r){ byDate[r.fechaISO].ventas += r.ventas; byDate[r.fechaISO].ventasNetas += r.ventasNetas; byDate[r.fechaISO].horas += r.horas; });
+
+  var labels = dates.map(function(d){ var dt=parseISODate(d); return DIAS[dt.getDay()]+' '+fmtShort(dt); });
+
+  renderChart('ventasDiariasChart','line',{
+    labels: labels,
+    datasets:[{
+      label:'Ventas brutas', data: dates.map(function(d){return byDate[d].ventas;}),
+      borderColor:'#5F0AFF', backgroundColor:'rgba(95,10,255,0.12)', fill:true, tension:0.35, pointRadius:3, pointBackgroundColor:'#5F0AFF'
+    }, {
+      // NUEVO: serie de Ventas Netas junto a la de Ventas brutas
+      label:'Ventas netas', data: dates.map(function(d){return byDate[d].ventasNetas;}),
+      borderColor:'#D98A1F', backgroundColor:'rgba(217,138,31,0.08)', fill:false, tension:0.35, pointRadius:3, pointBackgroundColor:'#D98A1F', borderDash:[4,3]
+    }]
+  },{plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:11}}}}, scales:{y:{beginAtZero:true, grid:{color:'#EEF1F5'}}, x:{grid:{display:false}}}});
+
+  renderChart('sphDiarioChart','line',{
+    labels: labels,
+    datasets:[{
+      label:'SPH', data: dates.map(function(d){ return byDate[d].horas>0 ? byDate[d].ventas/byDate[d].horas : 0; }),
+      borderColor:'#0F6B3C', backgroundColor:'rgba(30,158,90,0.12)', fill:true, tension:0.35, pointRadius:3, pointBackgroundColor:'#0F6B3C'
+    }, {
+      label:'Meta SPH', data: dates.map(function(){return GOALS.sph;}),
+      borderColor:'#D98A1F', borderDash:[5,4], pointRadius:0, fill:false
+    }]
+  },{scales:{y:{beginAtZero:true, grid:{color:'#EEF1F5'}}, x:{grid:{display:false}}}, plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:11}}}}});
+
+  // Ventas por semana
+  var byWeek = {};
+  data.forEach(function(r){ var wk=weekKey(r.fecha); byWeek[wk]=(byWeek[wk]||0)+r.ventas; });
+  var wkKeys = Object.keys(byWeek).sort();
+  renderChart('ventasSemanaChart','bar',{
+    labels: wkKeys.map(function(k){ return 'Sem. '+k.split('-W')[1]; }),
+    datasets:[{ label:'Ventas', data: wkKeys.map(function(k){return byWeek[k];}), backgroundColor:'#9B5CFF', borderRadius:6, maxBarThickness:46 }]
+  },{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, grid:{color:'#EEF1F5'}}, x:{grid:{display:false}}}});
+
+  // Comparativo entre semanas (por dia de semana)
+  var byWeekDay = {}; // wk -> [0..6] ventas
+  data.forEach(function(r){
+    var wk = weekKey(r.fecha);
+    if(!byWeekDay[wk]) byWeekDay[wk]=[0,0,0,0,0,0,0];
+    byWeekDay[wk][r.fecha.getDay()] += r.ventas;
+  });
+  var wkKeys2 = Object.keys(byWeekDay).sort();
+  var palette = ['#000000','#5F0AFF','#9B5CFF','#C9A6FF','#1E9E5A','#D98A1F','#D6483C'];
+  var compHolder = document.getElementById('compSemanaChart') ? document.getElementById('compSemanaChart').parentElement : document.getElementById('compSemanaHolder');
+  if(wkKeys2.length<2){
+    // CORRECCIÓN: antes esto reemplazaba el <canvas> por texto de forma permanente,
+    // así que si luego volvías a tener 2+ semanas (p.ej. quitando un filtro), el
+    // gráfico quedaba roto para siempre (el canvas ya no existía en el DOM).
+    // Ahora se destruye solo la instancia de Chart.js y se restaura el <canvas>
+    // vacío, de modo que el siguiente render con suficientes datos funcione bien.
+    if(CHARTS['compSemanaChart']){ CHARTS['compSemanaChart'].destroy(); CHARTS['compSemanaChart']=null; }
+    compHolder.id = 'compSemanaHolder';
+    compHolder.innerHTML = '<div class="empty-state">Se necesita más de una semana en el periodo filtrado para comparar.</div>';
+  } else {
+    if(!document.getElementById('compSemanaChart')){
+      compHolder.innerHTML = '<canvas id="compSemanaChart"></canvas>';
+    }
+    var dayOrder = [1,2,3,4,5,6,0]; // Lun..Dom
+    renderChart('compSemanaChart','bar',{
+      labels: dayOrder.map(function(d){return DIAS[d];}),
+      datasets: wkKeys2.map(function(wk,i){
+        return { label:'Sem. '+wk.split('-W')[1], data: dayOrder.map(function(d){return byWeekDay[wk][d];}), backgroundColor: palette[i%palette.length], borderRadius:5, maxBarThickness:20 };
+      })
+    },{scales:{y:{beginAtZero:true, grid:{color:'#EEF1F5'}}, x:{grid:{display:false}}}, plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:11}}}}});
+  }
+}
+
+/* ========================= COMPARATIVA POR ANTIGÜEDAD =========================
+   Nueva sección basada en la columna FECHA DE INGRESO del origen Finetwork.
+   Agrupa a los asesores por antigüedad (respecto a la fecha máxima del periodo
+   filtrado), compara mediante SPH y reutiliza los helpers existentes
+   (renderChart, badgeHTML, fmtNum, escapeHTML, colorForRatio).
+   Los asesores sin FECHA DE INGRESO se excluyen (no se inventan datos) y se
+   indica cuántos quedaron fuera en la nota inferior.
+============================================================================= */
+// Regla de antigüedad homologada a la tabla dinámica de la operación:
+// <1 MES · 3 MESES (entre 1 y 6 meses) · >6 MESES. Ajusta los límites aquí
+// si el corte de "3 MESES" difiere.
+var ANTIG_GROUPS = [
+  {key:'m0', label:'<1 MES',   min:0, max:1},
+  {key:'m3', label:'3 MESES',  min:1, max:6},
+  {key:'m6', label:'>6 MESES', min:6, max:Infinity}
+];
+function monthsBetween(a, b){ // meses (con fracción) entre a (ingreso) y b (referencia)
+  return (b - a) / (1000*60*60*24*30.4375);
+}
+function antigLabel(months){
+  if(months < 1){ var dias = Math.max(0, Math.round(months*30.4375)); return dias+' día'+(dias===1?'':'s'); }
+  if(months < 12) return (Math.round(months*10)/10)+' meses';
+  var anios = months/12;
+  return (Math.round(anios*10)/10)+' años';
+}
+function groupForMonths(m){
+  for(var i=0;i<ANTIG_GROUPS.length;i++){ if(m>=ANTIG_GROUPS[i].min && m<ANTIG_GROUPS[i].max) return ANTIG_GROUPS[i]; }
+  return ANTIG_GROUPS[ANTIG_GROUPS.length-1];
+}
+
+function renderAntiguedad(data){
+  // Agregación por asesor sobre el MISMO dataset filtrado que el resto del panel
+  var byAgent = {}, refDate = data[data.length-1].fecha;
+  data.forEach(function(r){
+    var a = byAgent[r.agente];
+    if(!a){
+      a = byAgent[r.agente] = {agente:r.agente, nombre:r.nombre, fechaIngreso:null, campanas:{}, ventas:0, netas:0, horas:0};
+    }
+    if(r.fechaIngreso && (!a.fechaIngreso || r.fechaIngreso > a.fechaIngreso)) a.fechaIngreso = r.fechaIngreso;
+    a.campanas[r.campana] = true;
+    a.ventas += r.ventas; a.netas += r.ventasNetas; a.horas += r.horas;
+  });
+
+  var conFecha = [], sinFecha = 0;
+  Object.keys(byAgent).forEach(function(k){
+    var a = byAgent[k];
+    if(!a.fechaIngreso){ sinFecha++; return; }
+    a.meses = monthsBetween(a.fechaIngreso, refDate);
+    if(a.meses < 0) a.meses = 0;
+    a.sph = a.horas>0 ? a.ventas/a.horas : 0;
+    a.grupo = groupForMonths(a.meses);
+    a.campLabel = Object.keys(a.campanas).sort().join(', ');
+    conFecha.push(a);
+  });
+
+  var tbody = document.querySelector('#antiguedadTable tbody');
+  var note = document.getElementById('antiguedadNote');
+  if(!conFecha.length){
+    tbody.innerHTML = '<tr><td colspan="10" class="empty-state">Ningún asesor del periodo filtrado tiene FECHA DE INGRESO registrada.</td></tr>';
+    document.getElementById('antiguedadStats').innerHTML = '';
+    if(CHARTS['antiguedadChart']){ CHARTS['antiguedadChart'].destroy(); CHARTS['antiguedadChart']=null; }
+    note.textContent = sinFecha ? (sinFecha+' asesor(es) sin FECHA DE INGRESO en el archivo.') : '';
+    return;
+  }
+
+  // Totales por grupo (SPH ponderado = suma ventas / suma horas)
+  var groups = {};
+  ANTIG_GROUPS.forEach(function(g){ groups[g.key] = {def:g, asesores:[], ventas:0, netas:0, horas:0}; });
+  conFecha.forEach(function(a){
+    var g = groups[a.grupo.key];
+    g.asesores.push(a); g.ventas += a.ventas; g.netas += a.netas; g.horas += a.horas;
+  });
+
+  var activeGroups = ANTIG_GROUPS.filter(function(g){ return groups[g.key].asesores.length>0; });
+
+  // Gráfico Chart.js: SPH promedio por grupo (reutiliza renderChart y la escala de color)
+  renderChart('antiguedadChart','bar',{
+    labels: activeGroups.map(function(g){ return g.label; }),
+    datasets:[{
+      label:'SPH promedio',
+      data: activeGroups.map(function(g){ var gr=groups[g.key]; return gr.horas>0 ? gr.ventas/gr.horas : 0; }),
+      backgroundColor: activeGroups.map(function(g){ var gr=groups[g.key]; var sph=gr.horas>0?gr.ventas/gr.horas:0; return colorForRatio(GOALS.sph>0?sph/GOALS.sph:0); }),
+      borderRadius:6, maxBarThickness:46
+    }]
+  },{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, grid:{color:'#EEF1F5'}}, x:{grid:{display:false}}}});
+
+  // Resumen por grupo (mismas tarjetas mini-stat que Asistencia)
+  document.getElementById('antiguedadStats').innerHTML = activeGroups.map(function(g){
+    var gr = groups[g.key];
+    var sph = gr.horas>0 ? gr.ventas/gr.horas : 0;
+    return '<div class="mini-stat"><div class="l">'+g.label+' · '+gr.asesores.length+' asesor(es)</div>'+
+      '<div class="v">SPH '+fmtNum(sph,3)+'</div>'+
+      '<div class="l">'+fmtNum(gr.ventas)+' ventas · '+fmtNum(gr.netas)+' netas · '+fmtNum(gr.horas,1)+'h</div></div>';
+  }).join('');
+
+  // Tabla agrupada: promedio del grupo + ranking interno + mejor SPH resaltado +
+  // diferencia porcentual de cada asesor respecto al promedio de su grupo
+  var html = '';
+  activeGroups.forEach(function(g){
+    var gr = groups[g.key];
+    var avg = gr.horas>0 ? gr.ventas/gr.horas : 0;
+    var list = gr.asesores.slice().sort(function(a,b){ return b.sph-a.sph; });
+    html += '<tr><td colspan="10" style="background:var(--gray-100);font-weight:700;color:var(--navy);">'+
+      escapeHTML(g.label)+' · Promedio del grupo: SPH '+fmtNum(avg,3)+' · '+list.length+' asesor(es)</td></tr>';
+    list.forEach(function(a, i){
+      var isBest = i===0;
+      var diff = avg>0 ? ((a.sph-avg)/avg*100) : 0;
+      var diffTxt = (diff>=0?'+':'')+fmtNum(diff,1)+'%';
+      html += '<tr>'+
+        '<td><span class="rank-num '+(isBest?'top1':'')+'">'+(i+1)+'</span></td>'+
+        '<td>'+escapeHTML(a.agente)+'</td>'+
+        '<td><div class="agent-name">'+escapeHTML(a.nombre)+'</div>'+(isBest?'<div class="agent-sub"><span class="tag nuevo">Mejor SPH del grupo</span></div>':'')+'</td>'+
+        '<td>'+escapeHTML(a.campLabel)+'</td>'+
+        '<td>'+antigLabel(a.meses)+'</td>'+
+        '<td>'+fmtNum(a.horas,1)+'h</td>'+
+        '<td>'+fmtNum(a.ventas)+'</td>'+
+        '<td>'+fmtNum(a.netas)+'</td>'+
+        '<td><strong>'+fmtNum(a.sph,3)+'</strong></td>'+
+        '<td><span style="font-weight:600;color:'+(diff>=0?'var(--green)':'var(--red, #D6483C)')+';">'+diffTxt+'</span> '+badgeHTML(avg>0?a.sph/avg:0)+'</td>'+
+      '</tr>';
+    });
+  });
+  tbody.innerHTML = html;
+  note.textContent = sinFecha ? ('Nota: '+sinFecha+' asesor(es) del periodo filtrado no tienen FECHA DE INGRESO en el archivo y quedaron fuera de esta comparativa (no se inventan datos).') : '';
+}
+
+/* ========================= MAPA DE CALOR DE NUEVOS =========================
+   Igual que el mapa de calor principal (mismas celdas, colores y tooltips) pero
+   limitado a los asesores "nuevos" según la regla de antigüedad de la operación
+   (<1 MES y 3 MESES). Reutiliza heatmapMarkup(), getNuevosSet() y la agregación
+   ya calculada por renderAll(), y responde a todos los filtros.
+============================================================================= */
+function renderHeatmapNuevos(data, agg){
+  var tbl = document.getElementById('heatmapNuevosTable');
+  var note = document.getElementById('heatmapNuevosNote');
+  var ns = getNuevosSet(data);
+  var list = agg.list.filter(function(a){ return ns.esNuevo[a.agente]; }).sort(function(a,b){ return b.sph-a.sph; });
+  if(!list.length){
+    tbl.innerHTML = '<tr><td class="empty-state">Ningún asesor nuevo (con FECHA DE INGRESO y menos de 6 meses) en el periodo filtrado.</td></tr>';
+    note.textContent = '';
+    return;
+  }
+  var allDates = uniqueSortedDates(data);
+  var HEATMAP_MAX_DATES = 60; // mismo límite de rendimiento que el mapa principal
+  var truncated = allDates.length > HEATMAP_MAX_DATES;
+  var dates = truncated ? allDates.slice(allDates.length - HEATMAP_MAX_DATES) : allDates;
+  tbl.innerHTML = heatmapMarkup(list, dates);
+  note.textContent = list.length+' asesor(es) nuevo(s)'+(truncated ? ' · mostrando los últimos '+HEATMAP_MAX_DATES+' días de '+allDates.length+' (acota el rango con los filtros de fecha para ver otros días)' : '');
+}
+
+/* ========================= EVOLUTIVO SEMANAL DE NUEVOS =========================
+   Evolutivo por semana SOLO de los asesores "nuevos" (antigüedad menor a
+   NUEVO_MAX_MESES según FECHA DE INGRESO, respecto a la fecha máxima del
+   periodo filtrado). Sirve como referencia del SPH que se le puede pedir a un
+   próximo ingreso, según lo que realmente rinde un nuevo. Reutiliza weekKey,
+   renderChart, fmtNum, badgeHTML y la escala de color existentes, y responde a
+   todos los filtros del panel.
+============================================================================= */
+var NUEVO_MAX_MESES = 6; // "nuevo" = quien aún no llega a '>6 MESES' (grupos <1 MES y 3 MESES de la regla de la operación)
+
+// Identifica a los asesores "nuevos" del dataset filtrado (fecha de ingreso más
+// reciente por asesor + umbral NUEVO_MAX_MESES). Lo comparten el evolutivo
+// semanal y el mapa de calor de nuevos.
+function getNuevosSet(data){
+  var refDate = data[data.length-1].fecha;
+  var ingresoPorAgente = {};
+  data.forEach(function(r){
+    if(r.fechaIngreso && (!ingresoPorAgente[r.agente] || r.fechaIngreso > ingresoPorAgente[r.agente])){
+      ingresoPorAgente[r.agente] = r.fechaIngreso;
+    }
+  });
+  var esNuevo = {};
+  Object.keys(ingresoPorAgente).forEach(function(ag){
+    var m = monthsBetween(ingresoPorAgente[ag], refDate);
+    if(m >= 0 && m < NUEVO_MAX_MESES) esNuevo[ag] = true;
+  });
+  return {esNuevo: esNuevo, nNuevos: Object.keys(esNuevo).length, refDate: refDate};
+}
+
+function renderNuevosEvolutivo(data){
+  var ns = getNuevosSet(data);
+  var esNuevo = ns.esNuevo, nNuevos = ns.nNuevos;
+
+  var statsEl = document.getElementById('nuevosStats');
+  if(!nNuevos){
+    if(CHARTS['nuevosSemanaChart']){ CHARTS['nuevosSemanaChart'].destroy(); CHARTS['nuevosSemanaChart']=null; }
+    statsEl.innerHTML = '<div class="mini-stat" style="grid-column:1/-1;"><div class="l">Sin asesores nuevos</div>'+
+      '<div class="l">Ningún asesor del periodo filtrado tiene menos de '+NUEVO_MAX_MESES+' meses de antigüedad con FECHA DE INGRESO registrada. Este bloque se poblará solo cuando el archivo incluya nuevos ingresos.</div></div>';
+    return;
+  }
+
+  // SPH ponderado por semana ISO: nuevos vs resto del equipo
+  var byWeek = {};
+  data.forEach(function(r){
+    var wk = weekKey(r.fecha);
+    if(!byWeek[wk]) byWeek[wk] = {nv:0, nh:0, rv:0, rh:0};
+    if(esNuevo[r.agente]){ byWeek[wk].nv += r.ventas; byWeek[wk].nh += r.horas; }
+    else { byWeek[wk].rv += r.ventas; byWeek[wk].rh += r.horas; }
+  });
+  var wkKeys = Object.keys(byWeek).sort();
+  var sphNuevos = wkKeys.map(function(k){ var w=byWeek[k]; return w.nh>0 ? w.nv/w.nh : 0; });
+  var sphResto  = wkKeys.map(function(k){ var w=byWeek[k]; return w.rh>0 ? w.rv/w.rh : 0; });
+
+  renderChart('nuevosSemanaChart','line',{
+    labels: wkKeys.map(function(k){ return 'Sem. '+k.split('-W')[1]; }),
+    datasets:[{
+      label:'SPH nuevos (< '+NUEVO_MAX_MESES+' meses)', data: sphNuevos,
+      borderColor:'#1E9E5A', backgroundColor:'rgba(30,158,90,0.12)', fill:true, tension:0.35, pointRadius:3, pointBackgroundColor:'#1E9E5A'
+    },{
+      label:'SPH resto del equipo', data: sphResto,
+      borderColor:'#5F0AFF', borderDash:[4,3], fill:false, tension:0.35, pointRadius:3, pointBackgroundColor:'#5F0AFF'
+    },{
+      label:'Meta SPH', data: wkKeys.map(function(){return GOALS.sph;}),
+      borderColor:'#D98A1F', borderDash:[5,4], pointRadius:0, fill:false
+    }]
+  },{plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:11}}}}, scales:{y:{beginAtZero:true, grid:{color:'#EEF1F5'}}, x:{grid:{display:false}}}});
+
+  // Referencia para próximos ingresos: SPH ponderado real de los nuevos en el periodo
+  var tv=0, th=0, trv=0, trh=0;
+  data.forEach(function(r){
+    if(esNuevo[r.agente]){ tv+=r.ventas; th+=r.horas; } else { trv+=r.ventas; trh+=r.horas; }
+  });
+  var sphRefNuevos = th>0 ? tv/th : 0;
+  var sphEquipoResto = trh>0 ? trv/trh : 0;
+  var mejorSemana = 0;
+  sphNuevos.forEach(function(v){ if(v>mejorSemana) mejorSemana=v; });
+
+  statsEl.innerHTML =
+    '<div class="mini-stat"><div class="l">SPH de referencia (nuevos)</div><div class="v">'+fmtNum(sphRefNuevos,3)+'</div><div class="l">'+badgeHTML(GOALS.sph>0?sphRefNuevos/GOALS.sph:0)+' vs meta SPH</div></div>'+
+    '<div class="mini-stat"><div class="l">Asesores nuevos en el periodo</div><div class="v">'+nNuevos+'</div><div class="l">antigüedad menor a '+NUEVO_MAX_MESES+' meses</div></div>'+
+    '<div class="mini-stat"><div class="l">Mejor semana de los nuevos</div><div class="v">'+fmtNum(mejorSemana,3)+'</div><div class="l">SPH máximo semanal alcanzado</div></div>'+
+    '<div class="mini-stat"><div class="l">Resto del equipo</div><div class="v">'+fmtNum(sphEquipoResto,3)+'</div><div class="l">nuevos rinden el '+(sphEquipoResto>0?Math.round(sphRefNuevos/sphEquipoResto*100):0)+'% del resto</div></div>';
+}
+
+/* ========================= COLUMNAS ADICIONALES =========================
+   Muestra los datos de cualquier columna nueva del archivo (detectada por el
+   módulo de mapeo y transportada en r.extras). La sección y su enlace del menú
+   solo aparecen cuando el archivo trae columnas adicionales. Por cada asesor:
+   columnas 100% numéricas se SUMAN; las de texto muestran la última observación
+   no vacía del periodo filtrado. Nada de esto afecta a los KPIs existentes.
+======================================================================== */
+var EXTRAS_MAX_COLS = 15; // límite visual; el resto se indica en la nota
+
+function renderExtras(data){
+  var section = document.getElementById('extras');
+  var navLink = document.getElementById('extrasNavLink');
+  if(!EXTRA_COLUMNS.length){
+    section.style.display = 'none';
+    navLink.style.display = 'none';
+    return;
+  }
+  section.style.display = '';
+  navLink.style.display = '';
+
+  var cols = EXTRA_COLUMNS.slice(0, EXTRAS_MAX_COLS);
+  var byAgent = {};
+  data.forEach(function(r){
+    var a = byAgent[r.agente];
+    if(!a) a = byAgent[r.agente] = {agente:r.agente, nombre:r.nombre, vals:{}};
+    cols.forEach(function(c){
+      var v = r.extras ? r.extras[c] : null;
+      if(v==null || v==='') return;
+      var slot = a.vals[c];
+      if(!slot) slot = a.vals[c] = {sum:0, numeric:true, last:null, n:0};
+      var num = toNum(v);
+      if(num==null) slot.numeric = false; else slot.sum += num;
+      slot.last = v; slot.n++;
+    });
+  });
+
+  var list = Object.keys(byAgent).map(function(k){ return byAgent[k]; })
+    .sort(function(a,b){ return String(a.nombre).localeCompare(String(b.nombre)); });
+
+  var thead = '<tr><th>Usuario PDS</th><th>Nombre</th>' +
+    cols.map(function(c){ return '<th>'+escapeHTML(c)+'</th>'; }).join('') + '</tr>';
+  var rows = list.map(function(a){
+    var tds = cols.map(function(c){
+      var s = a.vals[c];
+      if(!s || !s.n) return '<td>—</td>';
+      if(s.numeric) return '<td>'+fmtNum(s.sum, (s.sum%1===0)?0:2)+'</td>';
+      return '<td>'+escapeHTML(String(s.last))+(s.n>1?' <span style="color:var(--gray-600);font-size:10.5px;">('+s.n+' reg.)</span>':'')+'</td>';
+    }).join('');
+    return '<tr><td>'+escapeHTML(a.agente)+'</td><td><div class="agent-name">'+escapeHTML(a.nombre)+'</div></td>'+tds+'</tr>';
+  }).join('');
+
+  document.querySelector('#extrasTable thead').innerHTML = thead;
+  document.querySelector('#extrasTable tbody').innerHTML =
+    rows || '<tr><td colspan="'+(cols.length+2)+'" class="empty-state">Sin datos</td></tr>';
+
+  var nota = 'Columnas detectadas: '+EXTRA_COLUMNS.map(function(c){return '"'+c+'"';}).join(', ')+
+    '. Numéricas: suma del periodo filtrado · Texto: última observación.';
+  if(EXTRA_COLUMNS.length > EXTRAS_MAX_COLS){
+    nota += ' Mostrando las primeras '+EXTRAS_MAX_COLS+' de '+EXTRA_COLUMNS.length+' columnas.';
+  }
+  document.getElementById('extrasNote').textContent = nota;
+}
+
+/* ========================= ASISTENCIA ========================= */
+var ASIST_LABELS = {A:'Asistió', DM:'Descanso médico', LIC:'Licencia', V:'Vacaciones', VACACIONES:'Vacaciones', COMPESADO:'Compensado', ASJ:'ASJ', C:'C', 'N/D':'Sin registro'};
+function renderAsistencia(data){
+  var counts = {};
+  data.forEach(function(r){ var k=r.asistencia||'N/D'; counts[k]=(counts[k]||0)+1; });
+  var keys = Object.keys(counts).sort(function(a,b){return counts[b]-counts[a];});
+  var palette = ['#5F0AFF','#9B5CFF','#1E9E5A','#D98A1F','#D6483C','#8A94A3','#000000'];
+  renderChart('asistenciaChart','doughnut',{
+    labels: keys.map(function(k){ return (ASIST_LABELS[k]||k)+' ('+k+')'; }),
+    datasets:[{ data: keys.map(function(k){return counts[k];}), backgroundColor: keys.map(function(k,i){return palette[i%palette.length];}), borderWidth:2, borderColor:'#fff' }]
+  },{plugins:{legend:{position:'right', labels:{boxWidth:10, font:{size:11}}}}, cutout:'62%'});
+
+  var total = data.length;
+  var asistio = counts['A']||0;
+  var ausencias = total - asistio - (counts['N/D']||0);
+  document.getElementById('asistenciaStats').innerHTML =
+    '<div class="mini-stat"><div class="l">Registros totales</div><div class="v">'+total+'</div></div>'+
+    '<div class="mini-stat"><div class="l">% Asistencia</div><div class="v">'+(total?Math.round(asistio/total*100):0)+'%</div></div>'+
+    '<div class="mini-stat"><div class="l">Ausencias / permisos</div><div class="v">'+ausencias+'</div></div>'+
+    '<div class="mini-stat"><div class="l">Sin registro</div><div class="v">'+(counts['N/D']||0)+'</div></div>';
+}
+
+/* ========================= CHART HELPER ========================= */
+function renderChart(canvasId, type, data, extraOptions){
+  var ctx = document.getElementById(canvasId);
+  if(!ctx) return;
+  var baseOptions = {
+    responsive:true, maintainAspectRatio:false,
+    interaction:{mode:'index', intersect:false},
+    plugins:{legend:{display:false}, tooltip:{backgroundColor:'#000000', padding:10, titleFont:{family:'Inter',weight:'600'}, bodyFont:{family:'Inter'}, cornerRadius:8}},
+    font:{family:'Inter'}
+  };
+  var options = Object.assign({}, baseOptions, extraOptions||{});
+  // OPTIMIZACIÓN: si ya existe una instancia del mismo tipo en este canvas, se
+  // actualizan sus datos/opciones in-place (chart.update) en lugar de destruir
+  // y crear una instancia nueva. Esto evita el costo de reinicializar el canvas
+  // en cada cambio de filtro y es notablemente más rápido con datasets grandes
+  // (miles de filas / muchas semanas). Solo se recrea si el tipo de gráfico
+  // cambió o si no existía todavía.
+  var existing = CHARTS[canvasId];
+  if(existing && existing.config.type===type){
+    existing.data = data;
+    existing.options = options;
+    existing.update('none'); // sin animación: refresco instantáneo
+  } else {
+    if(existing) existing.destroy();
+    CHARTS[canvasId] = new Chart(ctx, {type:type, data:data, options:options});
+  }
+}
+
+/* ========================= EXPORTAR CSV ========================= */
+function exportRankingCSV(){
+  var list = window.__lastRankingList || [];
+  // VENTAS HOY (desactivado): quitar/añadir 'Ventas hoy' y a.hoy aquí para reactivar la columna en el CSV
+  var extraColsCSV = EXTRA_NUMERIC_COLS.slice(0, RANKING_EXTRA_MAX);
+  var header = ['Asesor','Equipo','Estado','Acum. semana','Acum. mes','Ventas periodo','Ventas Netas'].concat(extraColsCSV).concat(['Participacion %','Cumplimiento %','Cuartil']);
+  var lines = [header.join(',')];
+  list.forEach(function(a){
+    lines.push([a.nombre, a.equipo, a.estado, a.semana, a.mes, a.periodo, a.periodoNeto].concat(extraColsCSV.map(function(c){ return a.extra[c]||0; })).concat([a.participacion.toFixed(1), Math.round(a.cumplimientoVentas*100), 'Q'+((window.__lastCuartiles||{})[a.agente]||'')]).map(function(v){
+      var s = String(v).replace(/"/g,'""');
+      return /[,"]/.test(s) ? '"'+s+'"' : s;
+    }).join(','));
+  });
+  var blob = new Blob([lines.join('\n')], {type:'text/csv;charset=utf-8;'});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = 'ranking_ventas.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ========================= CARGA DE ARCHIVO NUEVO =========================
+   Sección reescrita para: (a) detectar encabezados de forma más precisa
+   (coincidencia exacta antes que por substring, evita ambigüedad si el archivo
+   trae tanto "VENTAS" como "VENTAS NETAS"/"VENTAS ANULADAS"), (b) reutilizar la
+   misma lógica de parseo tanto si el archivo llega por <input type=file>, por
+   File System Access API o por fetch() a una URL, y (c) permitir refrescar
+   datos sin volver a abrir el diálogo de selección.
+============================================================================= */
+/* ================== MÓDULO DE LECTURA Y MAPEO DE COLUMNAS ==================
+   Único punto del proyecto que conoce los encabezados del CSV/Excel. Reglas:
+   - NUNCA se accede a una columna por índice/posición: la primera fila se lee
+     como encabezados y cada columna se localiza por NOMBRE via headerMap.
+   - La búsqueda ignora mayúsculas/minúsculas, espacios extra y acentos
+     (normalizeHeader), por lo que "  Fecha de Conexión " == "FECHA DE CONEXION".
+   - Columnas desconocidas se ignoran automáticamente: pueden aparecer 5, 10 o
+     100 columnas nuevas en cualquier posición (inicio, medio o final) sin que
+     nada se rompa ni haya que tocar código.
+   - Si falta una columna OBLIGATORIA, la carga se rechaza con un mensaje que
+     indica exactamente cuál falta; las OPCIONALES toman su valor por defecto.
+   - Para añadir una columna en el futuro: agregar UNA entrada a COLUMN_DEFS.
+     El resto del dashboard consume solo los objetos normalizados que produce
+     este módulo (fecha, agente, ventas, ...), jamás el CSV crudo.
+=========================================================================== */
+
+// Normaliza un encabezado: mayúsculas, sin espacios extra y sin acentos/diacríticos
+function normalizeHeader(h){
+  return String(h==null?'':h)
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'')  // quita tildes y diéresis (Ñ -> N incluida)
+    .toUpperCase()
+    .replace(/\s+/g,' ')                               // colapsa espacios múltiples
+    .trim();
+}
+
+// Definición declarativa de todas las columnas que el dashboard entiende.
+// headers: nombres aceptados (nuevos primero, antiguos como compatibilidad).
+// contains: patrones de respaldo por substring. def: valor por defecto si falta.
+var COLUMN_DEFS = [
+  {key:'fecha',        required:true,  label:'FECHA',                headers:['FECHA','FECHA DE CONEXION','FECHA DE VENTA']},
+  {key:'agente',       required:true,  label:'AGENTE',                headers:['AGENTE','USUARIO PDS','CODIGO','ID']},
+  {key:'nombre',       required:false, label:'NOMBRES Y APELLIDOS',  headers:['NOMBRES Y APELLIDOS','NOMBRE'], def:null},
+  // ESTADO en el origen Finetwork es un dato de cohorte (ANTIGUO / NUEVO / "NUEVO 01-04" ...),
+  // no un indicador de baja. Se conserva solo para mostrarse como etiqueta.
+  {key:'estado',       required:false, label:'ESTADO',               headers:['ESTADO'], def:null},
+  // Activo/Baja real: la hoja Finetwork trae la columna "ESTADO  CAMPAÑA" (con doble
+  // espacio) con valores ACTIVO/BAJA. Si en algún momento cambia de nombre, también
+  // se aceptan estas variantes; si no se encuentra ninguna, todos quedan como ACTIVO.
+  {key:'estadoActivo', required:false, label:'ESTADO CAMPAÑA',       headers:['ESTADO CAMPAÑA','ESTADO CAMPANA','ACTIVO','ESTADO ACTIVO','SITUACION'], def:'ACTIVO'},
+  {key:'fechaBaja',    required:false, label:'FECHA DE BAJA',        headers:['FECHA DE BAJA'], def:null},
+  {key:'coordinador',  required:false, label:'COORDINADORES',        headers:['COORDINADORES','SUPERVISOR','EQUIPO'], contains:['COORDINAD'], def:null},
+  {key:'asistencia',   required:false, label:'ASISTENCIA',           headers:['ASISTENCIA'], contains:['ASISTEN'], def:null},
+  {key:'ventas',       required:true,  label:'Ventas',               headers:['VENTAS','VENTA']},
+  {key:'horas',        required:true,  label:'Horas Conexión',       headers:['HORAS CONEXION','HORASCONEXION','HORAS DE CONEXION','HORAS']},
+  // Ventas brutas por producto (Finetwork). TV se conserva pero NO entra en el
+  // cálculo de "Ventas Netas totales" (regla de negocio: TV no suma).
+  {key:'fibra',          required:false, label:'Fibra',               headers:['FIBRA'], def:0, emptyAsZero:true},
+  {key:'fijo',           required:false, label:'Fijo',                headers:['FIJO'], def:0, emptyAsZero:true},
+  {key:'portabilidad',   required:false, label:'Portabilidad',        headers:['PORTABILIDAD'], def:0, emptyAsZero:true},
+  {key:'altaNueva',      required:false, label:'Alta Nueva',          headers:['ALTA NUEVA'], def:0, emptyAsZero:true},
+  {key:'tv',             required:false, label:'TV',                  headers:['TV'], def:0, emptyAsZero:true},
+  // Ventas netas por producto (Finetwork). Ventas Netas totales = suma de estas 4
+  // (Fibra + Fijo + Portabilidad + Alta nueva); TV no tiene columna neta y no suma.
+  {key:'netaFibra',        required:false, label:'Netas Fibra',         headers:['NETAS FIBRA'], def:0, emptyAsZero:true},
+  {key:'netaFijo',         required:false, label:'Netas Fijo',          headers:['NETAS FIJO'], def:0, emptyAsZero:true},
+  {key:'netaPortabilidad', required:false, label:'Netas Portabilidad',  headers:['NETAS PORTABILIDAD'], def:0, emptyAsZero:true},
+  {key:'netaAltaNueva',    required:false, label:'Netas Alta nueva',    headers:['NETAS ALTA NUEVA'], def:0, emptyAsZero:true},
+  {key:'campana',      required:false, label:'CAMPAÑA',              headers:['CAMPANA','CAMPANAS'], def:null},
+  {key:'fechaIngreso', required:false, label:'FECHA DE INGRESO',     headers:['FECHA DE INGRESO'], def:null}
+];
+
+// Columnas conocidas que NO se muestran ni se tratan como "nuevas" (p.ej. DNI:
+// dato personal ya presente en la estructura base, sin uso en los indicadores).
+var IGNORED_HEADERS = ['DNI'];
+
+// Construye el mapa clave interna -> nombre REAL del encabezado en el archivo.
+// Exacto primero (evita que VENTAS capture VENTAS NETAS), substring como respaldo.
+function buildHeaderMap(rawHeaders){
+  var norm = rawHeaders.map(function(h){ return {raw:h, n:normalizeHeader(h)}; });
+  var headerMap = {};
+  COLUMN_DEFS.forEach(function(def){
+    var found = null;
+    for(var i=0;i<norm.length && !found;i++){
+      for(var j=0;j<def.headers.length;j++){
+        if(norm[i].n===normalizeHeader(def.headers[j])){ found = norm[i].raw; break; }
+      }
+    }
+    var pats = (def.contains||[]);
+    for(var i2=0;i2<norm.length && !found;i2++){
+      for(var j2=0;j2<pats.length;j2++){
+        if(norm[i2].n.indexOf(normalizeHeader(pats[j2]))!==-1){ found = norm[i2].raw; break; }
+      }
+    }
+    headerMap[def.key] = found; // null si la columna no existe (se aplicará def.def)
+  });
+  return headerMap;
+}
+
+// Convierte los bytes/texto de un Excel o CSV en filas normalizadas + detecta columnas faltantes.
+// Se usa desde los 3 orígenes de datos posibles (input file, File System Access, fetch a URL).
+function parseWorkbookToIngestedRows(fileData, isCSV){
+  // CSV: raw:true evita que SheetJS interprete valores por su cuenta. Sin esto,
+  // una fecha ambigua como "1/7/2026" (1 de julio en formato local) la convertía
+  // internamente al estilo M/D de EE.UU. (7 de enero) ANTES de llegar a nuestra
+  // detección de formato, dispersando los días 1-12 por otros meses. Con el texto
+  // crudo, detectDateOrder() decide el orden con la evidencia de TODO el archivo.
+  // (Los números también llegan como texto; toNum() los convierte de forma segura.)
+  var wb = isCSV ? XLSX.read(fileData, {type:'string', raw:true})
+                 : XLSX.read(fileData, {type:'array', cellDates:true});
+  var sheet = wb.Sheets[wb.SheetNames[0]];
+  var json = XLSX.utils.sheet_to_json(sheet, {defval:null, raw:true});
+  if(!json.length){ return {error:'El archivo no contiene filas de datos.'}; }
+  var headers = Object.keys(json[0]);   // SIEMPRE la primera fila como encabezados
+  var headerMap = buildHeaderMap(headers);
+
+  // Columna obligatoria ausente -> rechazar la carga indicando exactamente cuál
+  var faltanObligatorias = COLUMN_DEFS.filter(function(d){ return d.required && !headerMap[d.key]; });
+  if(faltanObligatorias.length){
+    return {error:'No se puede cargar el archivo: falta la columna obligatoria '+
+      faltanObligatorias.map(function(d){ return '"'+d.label+'"'; }).join(' y ')+
+      '. Los encabezados se buscan por nombre (sin importar mayúsculas, espacios ni acentos) en cualquier posición.'};
+  }
+  // Opcionales ausentes -> solo aviso; se usa su valor por defecto
+  var missing = COLUMN_DEFS.filter(function(d){ return !d.required && !d.silent && !headerMap[d.key]; })
+                           .map(function(d){ return d.label; });
+
+  // Columnas ADICIONALES: cualquier encabezado que no pertenezca a COLUMN_DEFS
+  // ni a IGNORED_HEADERS se conserva por nombre para mostrarse en la sección
+  // "Columnas adicionales" (nunca rompe nada: solo se transporta y se exhibe).
+  var conocidas = {};
+  COLUMN_DEFS.forEach(function(d){ if(headerMap[d.key]) conocidas[headerMap[d.key]] = true; });
+  var ignoradasNorm = IGNORED_HEADERS.map(normalizeHeader);
+  var extraHeaders = headers.filter(function(h){
+    return !conocidas[h] && ignoradasNorm.indexOf(normalizeHeader(h))===-1;
+  });
+
+  // Filas normalizadas: SOLO por nombre de columna via headerMap. Las columnas
+  // adicionales viajan en r.extras con su nombre original.
+  var rows = json.map(function(row){
+    var out = {};
+    COLUMN_DEFS.forEach(function(def){
+      var h = headerMap[def.key];
+      if(!h){ out[def.key] = ('def' in def) ? def.def : null; return; }
+      var v = row[h];
+      // p.ej. NETAS: si la columna existe, celda vacía significa 0 (no se inventa netas=ventas)
+      if(v==null && def.emptyAsZero) v = 0;
+      out[def.key] = v;
+    });
+    var ex = {};
+    extraHeaders.forEach(function(h){ ex[h] = row[h]; });
+    out.extras = ex;
+    return out;
+  });
+  return {rows:rows, missing:missing, extraHeaders:extraHeaders};
+}
+
+// Aplica un dataset recién parseado al estado global y refresca TODO el panel
+// (tablas, gráficos, KPIs, filtros). resetFilters=true al cargar un archivo
+// distinto; false al usar "Actualizar datos" sobre el mismo archivo/URL para
+// no perder la selección de filtros que el usuario ya tenía.
+function applyIngestedRows(parsed, labelName, resetFilters){
+  if(parsed.error){ showWarning(parsed.error); return false; }
+  var ingested = ingestRows(parsed.rows);
+  if(!ingested.length){
+    showWarning('No se pudo interpretar ninguna fila del archivo. Verifica que exista una columna de fecha válida.');
+    return false;
+  }
+  // CORRECCIÓN (actualización dinámica de datos): antes, al recargar el archivo o
+  // actualizar desde una URL/Google Sheets, las fechas y selecciones de los filtros
+  // conservaban valores del dataset anterior (información residual) y el panel no
+  // reflejaba las fechas nuevas. Ahora CADA carga de datos:
+  //   1) limpia por completo el dataset anterior en memoria,
+  //   2) reconstruye todos los filtros (fechas, semanas, meses, asesores, equipos,
+  //      estados, marca y campañas) a partir del archivo recién leído, y
+  //   3) vuelve a renderizar KPIs, tablas y gráficos con el estado limpio.
+  RAW = [];                       // limpiar datos anteriores en memoria
+  RAW = ingested;
+  EXTRA_COLUMNS = parsed.extraHeaders || [];
+  computeExtraNumericCols();
+  META.fileName = labelName;
+  META.rowCount = RAW.length;
+  document.getElementById('fileMetaLabel').textContent = labelName+' · '+RAW.length+' filas · actualizado '+new Date().toLocaleTimeString('es-PE')+' · '+APP_VERSION;
+  if(parsed.missing.length){
+    showWarning('Se cargó el archivo, pero no se detectaron estas columnas esperadas: '+parsed.missing.join(', ')+'. Se usaron valores por defecto donde faltó información.');
+  } else {
+    hideWarning();
+  }
+  // Estado de filtros COMPLETAMENTE nuevo, derivado solo del dataset recién cargado
+  FILTERS = {desde:null, hasta:null, semana:'', mes:'', asesores:null, equipos:null, estados:null, campGrupo:'', campanas:null};
+  document.getElementById('fSemana').value = '';
+  document.getElementById('fMes').value = '';
+  document.getElementById('fCampGrupo').value = '';
+  buildFilterOptions();           // reconstruye fechas min/máx, semanas, meses y multiselects
+  FILTERS.desde = document.getElementById('fDesde').value;
+  FILTERS.hasta = document.getElementById('fHasta').value;
+  renderAll();
+  return true;
+}
+
+// ---- Origen 1: <input type="file"> clásico (fallback universal) ----
+function handleFileUpload(e){
+  var file = e.target.files[0];
+  if(!file) return;
+  lastLoadedFile = file; // se guarda para que "Actualizar datos" pueda re-leerlo si no hay File System Access API
+  readFileObject(file, true);
+  // CORRECCIÓN DE BUG: resetear el valor del input. Sin esto, volver a elegir un
+  // archivo con el mismo nombre no siempre dispara 'change' y el panel se queda
+  // mostrando los datos anteriores aunque el archivo en disco ya cambió.
+  e.target.value = '';
+}
+
+function readFileObject(file, resetFilters){
+  CURRENT_SOURCE = 'file'; // pausa la auto-sincronización: no pisar el archivo manual con el Sheet
+  DATE_ORDER_DEFAULT = 'DMY'; // archivos locales: formato local D/M/AAAA por defecto
+  var isCSV = /\.csv$/i.test(file.name);
+  var reader = new FileReader();
+  reader.onload = function(evt){
+    try{
+      var parsed = parseWorkbookToIngestedRows(evt.target.result, isCSV);
+      applyIngestedRows(parsed, file.name, resetFilters);
+    }catch(err){
+      showWarning('No se pudo leer el archivo: '+err.message+'. Verifica que sea un Excel/CSV válido con la misma estructura de columnas.');
+    }
+  };
+  if(isCSV) reader.readAsText(file); else reader.readAsArrayBuffer(file);
+}
+
+// ---- Origen 2: File System Access API (Chrome/Edge) — permite releer el
+// mismo archivo desde disco sin volver a abrir el diálogo ----
+function pickFile(){
+  if(supportsFSAccess){
+    window.showOpenFilePicker({types:[{description:'Excel/CSV', accept:{
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx'],
+      'application/vnd.ms-excel':['.xls'],
+      'text/csv':['.csv']
+    }}]}).then(function(handles){
+      fileHandle = handles[0];
+      return fileHandle.getFile();
+    }).then(function(file){
+      if(file) readFileObject(file, true);
+    }).catch(function(err){
+      if(err && err.name!=='AbortError') showWarning('No se pudo abrir el archivo: '+err.message);
+    });
+  } else {
+    document.getElementById('fileInput').click();
+  }
+}
+
+// ---- Botón "Actualizar datos": vuelve a leer la fuente actual sin reabrir el diálogo ----
+function refreshData(){
+  var btn = document.getElementById('refreshBtn');
+  btn.disabled = true; var oldLabel = btn.textContent; btn.textContent = '🔄 Actualizando…';
+  var done = function(){ btn.disabled=false; btn.textContent = oldLabel; };
+  if(DATA_URL){
+    fetchAndLoadFromURL(DATA_URL, false).then(done).catch(done);
+  } else if(fileHandle){
+    // Vuelve a leer el mismo archivo DESDE DISCO: si lo reemplazaste con el
+    // mismo nombre, esto sí recoge el contenido nuevo (a diferencia del <input>).
+    fileHandle.getFile().then(function(file){ readFileObject(file, false); done(); }).catch(function(err){
+      showWarning('No se pudo releer el archivo (¿fue movido o eliminado?): '+err.message+'. Usa "Seleccionar archivo" de nuevo.');
+      done();
+    });
+  } else if(lastLoadedFile){
+    // Sin File System Access API: no hay forma de releer el disco sin diálogo,
+    // así que reabrimos el selector para que el usuario confirme el archivo actualizado.
+    showWarning('Tu navegador no permite releer el archivo automáticamente. Se abrirá el selector para confirmar el archivo actualizado.');
+    document.getElementById('fileInput').click();
+    done();
+  } else {
+    // No hay ningún archivo cargado todavía: simplemente re-renderiza con lo que haya (datos de ejemplo)
+    renderAll();
+    done();
+  }
+}
+
+// ---- Origen 3: fetch a una URL configurada en DATA_URL (para hosting) ----
+/* ============== AUTO-SINCRONIZACIÓN CON GOOGLE DRIVE/SHEETS ==============
+   Cada AUTO_REFRESH_MS (y cada vez que la pestaña recupera el foco) se descarga
+   el CSV en segundo plano y se compara su huella con la de la última carga:
+   - Sin cambios -> no se toca NADA (los filtros del usuario quedan intactos).
+   - Con cambios -> se aplican los datos nuevos con la reconstrucción limpia de
+     filtros de siempre, y la píldora superior muestra la nueva hora.
+   Los errores en segundo plano son silenciosos (no molestan con banners);
+   el botón "Actualizar datos" sigue mostrando el error si falla manualmente.
+   La sincronización solo corre mientras el origen activo sea la URL (si el
+   usuario cargó un archivo manual, no se le pisa con datos del Sheet).
+========================================================================== */
+var AUTO_REFRESH_MS = 5*60*1000; // frecuencia de verificación (Google cachea su CSV ~1-5 min)
+var LAST_DATA_SIGNATURE = null;
+var CURRENT_SOURCE = 'embedded'; // 'url' | 'file' | 'embedded'
+var AUTO_CHECKING = false;
+
+function dataSignature(u8){ // huella rápida djb2 sobre los bytes descargados
+  var h = 5381;
+  for(var i=0;i<u8.length;i++){ h = ((h<<5)+h+u8[i])|0; }
+  return u8.length+':'+h;
+}
+
+function autoCheckForUpdates(){
+  if(!DATA_URL || CURRENT_SOURCE!=='url' || AUTO_CHECKING) return;
+  AUTO_CHECKING = true;
+  fetchAndLoadFromURL(DATA_URL, false, {auto:true}).then(function(){ AUTO_CHECKING=false; })
+    .catch(function(){ AUTO_CHECKING=false; });
+}
+
+function fetchAndLoadFromURL(url, isInitialLoad, opts){
+  opts = opts || {};
+  // Cache-busting: query param único + cache:'no-store' para evitar que el navegador
+  // (o un proxy/CDN) sirva una copia antigua del archivo tras reemplazarlo en el servidor.
+  var bustUrl = url + (url.indexOf('?')===-1 ? '?' : '&') + '_ts=' + Date.now();
+  return fetch(bustUrl, {cache:'no-store'}).then(function(resp){
+    if(!resp.ok) throw new Error('HTTP '+resp.status);
+    return resp.arrayBuffer();
+  }).then(function(buf){
+    // Huella del contenido: si no cambió desde la última carga, no tocar nada
+    var sig = dataSignature(new Uint8Array(buf));
+    if(opts.auto && sig===LAST_DATA_SIGNATURE){ return; }
+    var isCSV = /\.csv(\?|$)/i.test(url) || /output=csv/i.test(url); // soporta URLs de Google Sheets publicadas como CSV
+    // Google publica las fechas en formato M/D/AAAA por defecto: si el dataset no
+    // trae valores inequívocos para detectarlo, asumir ese orden en este origen.
+    DATE_ORDER_DEFAULT = /docs\.google\.com/i.test(url) ? 'MDY' : 'DMY';
+    var parsed = parseWorkbookToIngestedRows(isCSV ? new TextDecoder('utf-8').decode(buf) : buf, isCSV);
+    var etiqueta = /docs\.google\.com/i.test(url) ? 'Google Sheets (CSV publicado)' : url.split('/').pop();
+    if(applyIngestedRows(parsed, etiqueta, false)){
+      LAST_DATA_SIGNATURE = sig;
+      CURRENT_SOURCE = 'url';
+    }
+  }).catch(function(err){
+    if(opts.auto){ return; } // verificación en segundo plano: fallar en silencio
+    if(isInitialLoad){
+      // Si la carga inicial desde DATA_URL falla, no dejamos el panel en blanco:
+      // usamos el dataset de ejemplo embebido y avisamos del motivo.
+      applyEmbeddedData();
+      buildFilterOptions();
+      EXTRA_COLUMNS = []; EXTRA_NUMERIC_COLS = [];
+      document.getElementById('fileMetaLabel').textContent = META.fileName+' · '+RAW.length+' filas · '+APP_VERSION;
+      applyGoalsToInputs();
+      renderAll();
+      showWarning('No se pudo cargar DATA_URL ('+err.message+'). Mostrando datos de ejemplo. Revisa la URL configurada o usa "Seleccionar archivo".');
+    } else {
+      showWarning('No se pudo actualizar desde la URL configurada: '+err.message);
+    }
+  });
+}
+
+function showWarning(msg){
+  var b = document.getElementById('warningBanner');
+  b.innerHTML = '⚠️ '+msg;
+  b.classList.add('show');
+}
+function hideWarning(){
+  document.getElementById('warningBanner').classList.remove('show');
+}
+
+/* ========================= INIT ========================= */
+bindSortableAll();
+function bindSortableAll(){
+  document.addEventListener('DOMContentLoaded', function(){
+    bindSortable('rankingTable', rankingSort, renderRanking);
+    bindSortable('sphTable', sphSort, renderSPHTable);
+  });
+}
+document.addEventListener('DOMContentLoaded', loadInitialData);
+
+})();
+
+</script>
+</body>
+</html>
