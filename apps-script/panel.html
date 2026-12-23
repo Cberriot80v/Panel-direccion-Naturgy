@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{document.documentElement.dataset.tema=localStorage.getItem("tema")||"noche"}catch{document.documentElement.dataset.tema="noche"}</script>
+<title>Panel Naturgy · seguimiento de campañas</title>
+<style>
+/* ---- temas: noche (por defecto) y dia. Todo color sale de aqui ---- */
+:root{color-scheme:dark;--fondo:#1d1b1a;--luz1:rgba(111,138,84,.34);--luz2:rgba(226,122,66,.24);--luz3:rgba(150,140,132,.20);
+ --ventana:rgba(66,61,57,.62);--menu:#35312e;--barra:#2b2826;--card:rgba(255,255,255,.05);--card-b:rgba(255,255,255,.07);--card-hover:rgba(255,255,255,.09);
+ --bg:rgba(255,255,255,.05);--surface-1:#45403c;--text-primary:#f7f4f1;--text-secondary:#c5beb7;--grid:rgba(255,255,255,.09);--line:rgba(255,255,255,.14);
+ --series-1:#f07a3c;--series-luz:#ffa56f;--plan:#b9b0a8;--warn:#f5cb55;--bad:#ff9d94;--good:#7fdc9c;--sombra:0 18px 50px rgba(0,0,0,.38)}
+:root[data-tema=dia]{color-scheme:light;--fondo:#dfdbd6;--luz1:rgba(170,196,142,.55);--luz2:rgba(255,186,140,.50);--luz3:rgba(255,255,255,.65);
+ --ventana:rgba(255,255,255,.58);--menu:#fbfaf8;--barra:#ffffff;--card:rgba(255,255,255,.74);--card-b:rgba(60,45,35,.10);--card-hover:#fff;
+ --bg:rgba(60,45,35,.05);--surface-1:#f8f6f3;--text-primary:#211d1a;--text-secondary:#5f5852;--grid:rgba(60,45,35,.11);--line:rgba(60,45,35,.18);
+ --series-1:#d4580f;--series-luz:#ea7a35;--plan:#80776f;--warn:#7a5600;--bad:#b3261e;--good:#17703a;--sombra:0 16px 40px rgba(90,70,50,.18)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;background:var(--fondo);color:var(--text-primary)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(60% 70% at 0% 62%,var(--luz1),transparent 70%),radial-gradient(55% 60% at 100% 0%,var(--luz2),transparent 70%),radial-gradient(70% 60% at 45% 0%,var(--luz3),transparent 75%)}
+button,input,select{font:inherit;color:inherit}
+h1{font-size:23px;font-weight:600;margin:0;letter-spacing:-.01em}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sub{color:var(--text-secondary);font-size:13px}
+/* ---- armazon: menu lateral, ventana y barra inferior ---- */
+#menu{position:fixed;z-index:30;left:14px;top:14px;bottom:14px;width:62px;padding:14px 10px;overflow:hidden;transition:width .2s ease;background:var(--menu);border:1px solid var(--card-b);border-radius:20px;box-shadow:var(--sombra)}
+#menu:hover,.con-menu #menu{width:228px}
+#menu:has(:focus-visible){width:228px}
+#menu span,#menu .cu{white-space:nowrap;opacity:0;transition:opacity .15s}
+#menu:hover span,#menu:hover .cu,.con-menu #menu span,.con-menu #menu .cu{opacity:1}
+#menu:has(:focus-visible) span,#menu:has(:focus-visible) .cu{opacity:1}
+.marca{display:flex;align-items:center;gap:14px;padding:2px 5px 14px;font-size:15px;font-weight:600}
+.marca i{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:#fff;background:linear-gradient(150deg,#f58a4b,#c9500f)}
+nav{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+nav button{overflow:hidden;display:flex;align-items:center;position:relative;gap:13px;width:100%;min-height:40px;padding:7px 11px;border:0;border-radius:11px;background:none;color:var(--text-secondary);text-align:left;cursor:pointer}
+nav button:hover{background:var(--card);color:var(--text-primary)}
+nav button[aria-selected=true]{background:var(--card-hover);color:var(--text-primary);font-weight:600}
+:root[data-tema=dia] nav button[aria-selected=true]{background:#ece7e1}
+nav button span{flex:1;min-width:0;overflow:hidden}
+nav .cu{flex:none;min-width:22px;padding:1px 6px;border-radius:9px;background:var(--grid);color:var(--text-primary);font-size:11px;font-weight:600;font-style:normal;text-align:center}
+nav hr{width:calc(100% - 20px);margin:9px 10px;border:0;border-top:1px solid var(--grid)}
+.ventana{margin:14px 14px 104px 90px;min-height:calc(100vh - 118px);padding:20px 24px 28px;background:var(--ventana);border:1px solid var(--card-b);border-radius:24px;box-shadow:var(--sombra)}
+header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+header>div{flex:1;min-width:0}
+.red{width:38px;height:38px;flex:none;display:grid;place-items:center;border:1px solid var(--card-b);border-radius:50%;background:var(--card);cursor:pointer}
+.red:hover,.btn:hover{background:var(--card-hover)}
+#abre{display:none}
+main{max-width:1500px;margin:0 auto}
+#dock{position:fixed;z-index:20;bottom:14px;left:90px;right:14px;width:max-content;max-width:calc(100vw - 104px);margin:0 auto;display:flex;align-items:center;gap:9px;padding:9px 12px;background:var(--barra);border:1px solid var(--line);border-radius:32px;box-shadow:var(--sombra)}
+#dock button{position:relative;width:46px;height:46px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:50%;color:#fff;cursor:pointer;transition:transform .15s}
+#dock button:hover{transform:translateY(-3px)}
+#dock .ic{width:21px;height:21px}
+#dock button:not(.ult)[aria-selected=true]::after{content:"";position:absolute;bottom:-7px;width:5px;height:5px;border-radius:50%;background:var(--text-primary)}
+#dock .cu{position:absolute;top:-3px;right:-3px;min-width:18px;padding:1px 5px;border-radius:9px;background:#c22a20;color:#fff;font-size:11px;font-weight:700;font-style:normal;line-height:16px}
+#dock .sep{width:1px;height:26px;background:var(--line)}
+#dock .ult{display:flex;align-items:center;gap:10px;width:auto;height:46px;padding:0 16px 0 6px;border-radius:23px;background:var(--card);color:var(--text-primary);text-align:left}
+:root[data-tema=dia] #dock .ult{background:#f1ede8}
+#dock .ult i{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;color:#fff;background:#b34a12}
+#dock .ult .ic{width:17px;height:17px}
+#dock .ult b,#dock .ult small{display:block;font-size:12px;line-height:1.3}#dock .ult small{color:var(--text-secondary)}
+.c-res{background:linear-gradient(150deg,#f08345,#b9480c)}.c-hoy{background:linear-gradient(150deg,#6d6560,#3b3633)}.c-dat{background:linear-gradient(150deg,#6d6560,#3b3633)}
+.c-obj{background:linear-gradient(150deg,#c79a2c,#7f5c0c)}.c-IN_COR{background:linear-gradient(150deg,#4b92ee,#1f5fc0)}.c-EMISION_COR{background:linear-gradient(150deg,#e0559b,#a82467)}.c-YA_CLIENTE{background:linear-gradient(150deg,#2fa38b,#0f6b59)}.c-IN_VTR{background:linear-gradient(150deg,#9470ea,#5f3bb8)}
+#velo{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.5);display:none}
+/* ---- piezas ---- */
+.grid{display:grid;gap:14px}
+.cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.grid>*{min-width:0}.two>:last-child:nth-child(odd){grid-column:1/-1}
+.card{background:var(--card);border:1px solid var(--card-b);border-radius:18px;padding:18px}
+.card h2{font-size:15px;font-weight:600;margin:0 0 4px}.card h3{font-size:15px;font-weight:600;margin:0 0 10px}
+.card[data-ir]:hover,.eleg button:hover{background:var(--card-hover)}
+/* fila de cifras: una sola tarjeta, con separadores */
+.tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;overflow:hidden;background:var(--card);border:1px solid var(--card-b);border-radius:18px}
+.tiles.anch{grid-template-columns:repeat(auto-fit,minmax(178px,1fr))}
+.tiles .tile{background:none;border:0;border-radius:0;box-shadow:-1px -1px 0 var(--grid);padding:16px 18px}
+.tile .v{font-size:27px;font-weight:600;line-height:1.3;letter-spacing:-.015em;white-space:nowrap}
+.tile .l{color:var(--text-secondary);font-size:13px}
+.tile .s{font-size:12.5px;color:var(--text-secondary)}.tile .s .est{font-size:12.5px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.kpis div .v{font-size:21px;font-weight:600}.kpis div .l{font-size:12px;color:var(--text-secondary)}
+.chart{position:relative;min-width:0}.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font-size:11.5px;fill:var(--text-secondary)}.chart text.fu{font-weight:600;fill:var(--text-primary)}
+.chart rect[data-i]:hover{fill:var(--grid)}
+.gb0{stop-color:var(--series-luz)}.gb1{stop-color:var(--series-1)}.ga0{stop-color:var(--series-1);stop-opacity:.34}.ga1{stop-color:var(--series-1);stop-opacity:0}
+.tip{position:absolute;z-index:5;pointer-events:none;background:var(--barra);color:var(--text-primary);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:none;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 9px;border-bottom:1px solid var(--grid);text-align:right}
+tbody tr:last-child td{border-bottom:0}
+th{position:sticky;top:0;z-index:1;background:var(--surface-1);color:var(--text-secondary);font-weight:600;cursor:pointer;user-select:none}
+tbody tr:hover td{background:var(--bg)}
+td:nth-child(-n+4),th:nth-child(-n+4){text-align:left}
+td.n,th.n{text-align:right!important}
+.tabla{max-height:520px;overflow:auto;border-radius:10px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.bar h3{margin:0;flex:1}
+input,select,.btn{padding:7px 13px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text-primary)}
+select option{background:var(--barra);color:var(--text-primary)}
+input::placeholder{color:var(--text-secondary);opacity:1}
+.btn{cursor:pointer;text-decoration:none}
+.badge{display:inline-block;padding:1px 8px;border-radius:9px;font-size:11px;font-weight:600;border:1px solid currentColor}
+.q1{color:var(--good)}.q4{color:var(--bad)}
+.vacio{color:var(--text-secondary);padding:36px;text-align:center}
+.aviso{color:var(--warn)}
+/* cada dato dice de cuando es */
+.sello{display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 7px;border:1px solid var(--card-b);border-radius:15px;padding:4px 12px;font-size:12.5px;font-weight:600;background:var(--card)}
+.sello.hoy{border-color:var(--series-1)}.sello i{font-style:normal;font-weight:400;color:var(--text-secondary)}
+.sellos{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+/* vistas de una campana: control segmentado */
+.subnav{display:flex;width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none;gap:2px;margin:0 0 16px;padding:4px;border-radius:21px;background:var(--card);border:1px solid var(--card-b)}
+.subnav button{flex:none;border:0;border-radius:17px;padding:7px 15px;background:none;color:var(--text-secondary);cursor:pointer}
+.subnav button:hover{color:var(--text-primary)}
+.subnav button[aria-selected=true]{color:var(--text-primary);background:var(--surface-1);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--series-luz);outline-offset:2px}
+.tit{font-size:18px;margin:0 0 10px}.gap{margin-top:14px}.pie{margin-top:20px;color:var(--text-secondary);font-size:13px}
+.cons{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.cons .l2{font-size:12px;color:var(--text-secondary)}
+.nota{border:1px solid var(--warn);border-radius:14px;padding:9px 14px;margin:0 0 14px;font-size:13px}
+/* corte por hora */
+.eleg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:16px}
+.eleg button{text-align:left;background:var(--card);border:1px solid var(--card-b);border-radius:18px;padding:14px 16px;cursor:pointer}
+.eleg button[aria-pressed=true]{border-color:var(--series-1);box-shadow:inset 0 0 0 1px var(--series-1)}
+.eleg .g{font-size:26px;font-weight:600}.eleg .est{white-space:normal;align-items:baseline}
+.corte section{margin-top:22px}.corte .dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px 28px}
+.corte .dos>*{min-width:0}.corte .tabla{max-height:none}
+.corte .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 20px;padding-bottom:16px;border-bottom:1px solid var(--grid)}
+.kp .l,.kp .s{font-size:12.5px;color:var(--text-secondary)}.kp .v{font-size:27px;font-weight:600;line-height:1.3}
+.corte ul,.corte ol{margin:0;padding:0;list-style:none}.corte li{margin:6px 0;display:flex;gap:8px}
+.ley i.b{height:10px}summary{cursor:pointer}
+.matriz th:first-child,.matriz td:first-child{position:sticky;left:0;background:var(--surface-1);z-index:1;white-space:nowrap}
+.matriz th:first-child{z-index:2}.matriz th{cursor:default}
+.larga{max-height:none}.nw{white-space:nowrap}
+.izqs td,.izqs th{text-align:left!important;vertical-align:top}.izqs th{cursor:default}.izqs td.sub{overflow-wrap:anywhere}
+/* control contra el plan */
+.titular{font-size:20px;line-height:1.35;font-weight:600;margin:0 0 4px;max-width:900px;text-wrap:balance}
+.sec{font-size:17px;font-weight:600;margin:28px 0 12px}main>.sec:first-child{margin-top:0}
+.est{display:inline-flex;gap:5px;align-items:center;font-size:12px;font-weight:600;white-space:nowrap}
+.est.bien{color:var(--good)}.est.ojo{color:var(--warn)}.est.mal{color:var(--bad)}
+.ctl th{background:none}.ctl td,.ctl th{cursor:default;position:static}.matriz .ctl td:first-child,.matriz .ctl th:first-child{position:sticky;background:var(--surface-1)}
+.ctl td:nth-child(n+2),.ctl th:nth-child(n+2){text-align:right;white-space:nowrap}
+.ctl.fija{min-width:900px}.ctl .gr{text-align:center!important;border-left:1px solid var(--line)}.ctl .in{border-left:1px solid var(--line)}
+.ctl .izq{text-align:left!important}.ctl .izq.sub{white-space:normal;min-width:180px}.ctl tr.tot td{font-weight:600}.ctl tr[data-c],.ctl tr[data-c] td{cursor:pointer}
+.medidor{display:inline-block;width:64px;height:7px;border-radius:4px;background:var(--grid);margin-right:8px;vertical-align:middle;overflow:hidden}
+.medidor i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--series-1),var(--series-luz))}
+.ley{display:flex;gap:16px;font-size:12px;color:var(--text-secondary);margin-bottom:8px}
+.ley i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.ley i.raya{height:0;border-top:2px dashed var(--plan);border-radius:0}
+.anch{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}.cards.anch{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+.riesgo p{margin:5px 0}.riesgo .imp{font-size:22px;font-weight:600}
+.lista{margin:0;padding-left:18px}.lista li{margin:4px 0}
+/* ---- pantallas pequenas ---- */
+@media (max-width:1120px){
+ #abre{display:grid}#menu{transform:translateX(-260px);visibility:hidden;width:228px;transition:transform .2s,visibility .2s}
+ .con-menu #menu{transform:none;visibility:visible}.con-menu #velo{display:block}
+ .ventana{margin-left:14px}#dock{left:14px;max-width:calc(100vw - 28px)}}
+@media (max-width:640px){
+ .ventana{margin:0 0 0;padding:14px 12px 96px;border:0;border-radius:0;min-height:100vh;box-shadow:none}
+ h1{font-size:20px}.titular{font-size:18px}.card{padding:14px;border-radius:16px}
+ #dock{left:6px;right:6px;bottom:8px;width:auto;max-width:none;justify-content:space-between;gap:3px;padding:7px 9px}
+ #dock button{width:40px;height:auto;aspect-ratio:1;flex:0 1 40px;min-width:0}#dock .ult,#dock .sep{display:none!important}
+ .tiles,.tiles.anch,.eleg{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles .tile{padding:13px 12px}.tile .v{font-size:21px}.eleg{gap:10px}.eleg button{padding:12px}
+ .matriz .ctl td:first-child,.matriz .ctl th:first-child{max-width:138px;overflow:hidden;text-overflow:ellipsis}
+ .bar h3{flex-basis:100%}.bar input{flex:1;min-width:0}}
+/* ---- movimiento: solo al entrar en una vista y al cambiar de tema ---- */
+.entra{animation:entra .24s ease-out}
+.entra .an{animation:traza .8s ease-out}
+.entra .ba{transform-box:fill-box;transform-origin:50% 100%;animation:sube .45s ease-out}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}}
+@keyframes traza{from{clip-path:inset(-12px 100% -12px -12px)}to{clip-path:inset(-12px -12px -12px -12px)}}
+@keyframes sube{from{transform:scaleY(0)}}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* ---- papel: siempre claro y sin menus ---- */
+@media print{*{animation:none!important}:root,:root[data-tema=dia]{color-scheme:light;--fondo:#fff;--ventana:#fff;--card:#fff;--card-b:#ccc;--bg:#fff;--surface-1:#fff;--text-primary:#191919;--text-secondary:#555;--grid:#e2e2e2;--line:#ccc;--series-1:#d4580f;--series-luz:#ea7a35;--plan:#80776f;--warn:#7a5600;--bad:#b3261e;--good:#17703a;--sombra:none}
+ body::before,#menu,#dock,#velo,.red,.btn,.noimp,.subnav,.tip{display:none!important}
+ .ventana{margin:0;padding:0;border:0;min-height:0}main{max-width:none;padding-right:3px;zoom:.83}.tabla{max-height:none;overflow:visible}
+ .ctl{font-size:11px}.ctl .est{font-size:11px}.ctl td,.ctl th{padding:6px 4px}.medidor{display:none}.tile .v{font-size:20px}.tiles.anch{grid-template-columns:repeat(5,1fr)}.tiles .tile{padding:12px 10px}
+ .card,.grid.tiles{break-inside:avoid}h2.sec{break-after:avoid}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<aside id="menu"><div class="marca"><i id="logo"></i><span>Panel Naturgy</span></div><nav id="nav" role="tablist" aria-label="Vistas"></nav></aside>
+<div id="velo"></div>
+<div class="ventana">
+<header><button class="red" id="abre" aria-label="Abrir el menú" aria-expanded="false"></button><div><h1 id="titulo">Panel Naturgy</h1><span class="sub" id="sub"></span></div>
+<button class="red" id="imprime" aria-label="Imprimir o guardar en PDF" title="Imprimir o guardar en PDF"></button><button class="red" id="tema"></button></header>
+<main id="main"></main>
+</div>
+<div id="dock" role="toolbar" aria-label="Accesos rápidos"></div>
+
+<!-- En la web (Apps Script) el servidor cambia lo que hay entre estas dos marcas por los datos guardados -->
+<!--DATOS-->
+<script>window.PANEL = window.PANEL || {};</script>
+<script src="datos/Naturgy_In_Cor.js" onerror="0"></script>
+<script src="datos/Naturgy_Emision_Cor.js" onerror="0"></script>
+<script src="datos/Naturgy_Ya_Cliente.js" onerror="0"></script>
+<script src="datos/Naturgy_In_VTR.js" onerror="0"></script>
+<script src="datos/cuadre_IN_COR.js" onerror="0"></script>
+<script src="datos/cuadre_EMISION_COR.js" onerror="0"></script>
+<script src="datos/cuadre_YA_CLIENTE.js" onerror="0"></script>
+<script src="datos/cuadre_IN_VTR.js" onerror="0"></script>
+<script src="datos/corte_IN_COR.js" onerror="0"></script>
+<script src="datos/corte_EMISION_COR.js" onerror="0"></script>
+<script src="datos/corte_YA_CLIENTE.js" onerror="0"></script>
+<script src="datos/corte_IN_VTR.js" onerror="0"></script>
+<script src="datos/objetivos_IN_COR.js" onerror="0"></script>
+<script src="datos/objetivos_EMISION_COR.js" onerror="0"></script>
+<script src="datos/objetivos_YA_CLIENTE.js" onerror="0"></script>
+<script src="datos/objetivos_IN_VTR.js" onerror="0"></script>
+<script src="datos/corte_estado.js" onerror="0"></script>
+<script src="datos/estado.js" onerror="0"></script>
+<script src="datos/abrir.js" onerror="0"></script>
+<!-- El control economico NO esta en esta carpeta: se lee de Control_Jefe, solo si el panel se abre en este PC -->
+<script src="datos/ruta_control.js" onerror="0"></script>
+<!--/DATOS-->
+<script>
+const ORDEN=["Naturgy_In_Cor","Naturgy_Emision_Cor","Naturgy_Ya_Cliente","Naturgy_In_VTR"];
+const NOMBRES={Naturgy_In_Cor:"In COR",Naturgy_Emision_Cor:"Emisión COR",Naturgy_Ya_Cliente:"Ya Cliente",Naturgy_In_VTR:"In VTR"};
+const CLAVE={Naturgy_In_Cor:"IN_COR",Naturgy_Emision_Cor:"EMISION_COR",Naturgy_Ya_Cliente:"YA_CLIENTE",Naturgy_In_VTR:"IN_VTR"};
+for(const v of ["CUADRE","CORTES","CONTROL","CONSUNTIVA","OBJETIVOS","CORTE_ESTADO"])window[v]=window[v]||{};
+let EST,conMes,camps;
+const corteDe=c=>window.CORTES[CLAVE[c]],estDe=c=>EST.campanas[CLAVE[c]];
+function situar(){EST=window.ESTADO||{campanas:{}};conMes=ORDEN.filter(c=>window.PANEL[c]);camps=ORDEN.filter(c=>window.PANEL[c]||corteDe(c)||estDe(c))}
+situar();
+const nf=new Intl.NumberFormat("es-ES",{maximumFractionDigits:0});
+const n1=new Intl.NumberFormat("es-ES",{minimumFractionDigits:1,maximumFractionDigits:1});
+const n2=new Intl.NumberFormat("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2});
+const pc=v=>v==null?"–":new Intl.NumberFormat("es-ES",{style:"percent",maximumFractionDigits:1}).format(v);
+const f=(v,fmt)=>v==null||v===""||Number.isNaN(v)?"–":fmt.format(v);
+const dm=s=>s?s.slice(8,10)+"/"+s.slice(5,7):"";
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function totales(d){const v=d.diario.reduce((a,r)=>a+(r.VENTAS||0),0),h=d.diario.reduce((a,r)=>a+(r.HORAS||0),0);
+  const u=d.diario[d.diario.length-1]||{};return{v,h,sph:h?v/h:null,u,ases:d.ranking.length,al:d.alertas.length}}
+
+/* ---------- iconos y piezas de dibujo ---------- */
+const ICONOS={resumen:'<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>',
+ reloj:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',IN_COR:'<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4.5" height="7" rx="2"/><rect x="16.500" y="13" width="4.500" height="7" rx="2"/>',
+ EMISION_COR:'<path d="M20 15.500v3a2 2 0 0 1-2.200 2A16 16 0 0 1 3.500 6.200 2 2 0 0 1 5.500 4h3l1.600 4.200-2 1.600a12 12 0 0 0 6 6l1.600-2z"/><path d="M15 9l5-5M16 4h4v4"/>',
+ YA_CLIENTE:'<circle cx="9.500" cy="8" r="4"/><path d="M2.500 20c.6-4 3.400-6 7-6 1.500 0 2.900.4 4 1.100M15 18l2.300 2.300L22 15.500"/>',IN_VTR:'<path d="M3 11.500 12 4l9 7.500M5.500 10v10h13V10M10 20v-5h4v5"/>',
+ datos:'<path d="M12 3v11M7.500 10 12 14.500 16.500 10M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',objetivos:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+ menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',imprimir:'<path d="M7 8V3h10v5M7 17H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-3"/><rect x="7" y="14" width="10" height="7" rx="1"/>',
+ luna:'<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/>',sol:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300 19 19M5 19l1.700-1.700M17.300 6.700 19 5"/>'};
+const ico=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONOS[n]||ICONOS.resumen}</svg>`;
+/* cada grafico se dibuja al ancho de su hueco: la letra mide lo mismo en el PC, en el movil y en papel */
+const DIBUJOS=new Map();let papel=0;
+const anchoDe=c=>papel||Math.max(260,Math.round(c.clientWidth)||640);
+function dibujar(c,fn){DIBUJOS.set(c,fn);fn()}
+function redibujar(){DIBUJOS.forEach((fn,c)=>c.isConnected?fn():DIBUJOS.delete(c))}
+const cada=(n,w,px=40)=>Math.max(1,Math.ceil(n*px/w));
+const DEF='<defs><linearGradient id="deg-barra" x1="0" y1="0" x2="0" y2="1"><stop class="gb0"/><stop class="gb1" offset="1"/></linearGradient><linearGradient id="deg-area" x1="0" y1="0" x2="0" y2="1"><stop class="ga0"/><stop class="ga1" offset="1"/></linearGradient></defs>';
+/* curva suave que pasa por todos los puntos y nunca sube ni baja mas que ellos */
+function curva(P){if(P.length<2)return P.length?`M${P[0]}`:"";const n=P.length,d=[],m=[];
+  for(let i=0;i<n-1;i++)d[i]=(P[i+1][1]-P[i][1])/(P[i+1][0]-P[i][0]);
+  m[0]=d[0];m[n-1]=d[n-2];for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:2*d[i-1]*d[i]/(d[i-1]+d[i]);
+  let s=`M${P[0]}`;for(let i=0;i<n-1;i++){const h=(P[i+1][0]-P[i][0])/3;s+=`C${P[i][0]+h},${P[i][1]+m[i]*h} ${P[i+1][0]-h},${P[i+1][1]-m[i+1]*h} ${P[i+1]}`}return s}
+
+/* ---------- gráficos (una serie, un eje, tooltip al pasar) ---------- */
+function barras(...a){dibujar(a[0],()=>barras_(...a))}
+function barras_(cont,datos,campo,fmt,titulo){
+  const W=anchoDe(cont),H=230,m={t:10,r:8,b:26,l:40},w=W-m.l-m.r,h=H-m.t-m.b;
+  const max=Math.max(1,...datos.map(r=>r[campo]||0)),n=datos.length||1,bw=w/n,gap=2;
+  const ticks=nice(max);let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(titulo)}">${DEF}`;
+  ticks.forEach(t=>{const y=m.t+h-t/ticks[ticks.length-1]*h;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${m.l-6}" y="${y+4}" text-anchor="end">${fmt.format(t)}</text>`});
+  const top=ticks[ticks.length-1];
+  datos.forEach((r,i)=>{const v=r[campo]||0,bh=v/top*h,x=m.l+i*bw+gap/2,y=m.t+h-bh,bwid=Math.max(1,bw-gap),rad=Math.min(4,bwid/2,bh);
+    s+=`<path d="M${x},${m.t+h}V${y+rad}Q${x},${y} ${x+rad},${y}H${x+bwid-rad}Q${x+bwid},${y} ${x+bwid},${y+rad}V${m.t+h}Z" class="ba" fill="url(#deg-barra)"/>`;
+    s+=`<rect x="${m.l+i*bw}" y="${m.t}" width="${bw}" height="${h}" fill="transparent" data-i="${i}"/>`;
+    if(i%cada(n,w)==0)s+=`<text x="${x+bwid/2}" y="${H-8}" text-anchor="middle">${dm(r.DIA)}</text>`});
+  s+="</svg>";cont.innerHTML=s+'<div class="tip"></div>';hover(cont,datos,campo,fmt)}
+function linea(...a){dibujar(a[0],()=>linea_(...a))}
+function linea_(cont,datos,campo,fmt,titulo){
+  const W=anchoDe(cont),H=230,m={t:10,r:12,b:26,l:40},w=W-m.l-m.r,h=H-m.t-m.b;
+  const vals=datos.map(r=>r[campo]),max=Math.max(0.1,...vals.filter(v=>v!=null)),ticks=nice(max),top=ticks[ticks.length-1],n=datos.length;
+  const X=i=>m.l+(n<2?w/2:i*w/(n-1)),Y=v=>m.t+h-v/top*h;let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(titulo)}">${DEF}`;
+  ticks.forEach(t=>{s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${fmt.format(t)}</text>`});
+  const P=vals.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean),p=curva(P);
+  if(P.length>1)s+=`<path d="${p}L${P[P.length-1][0]},${m.t+h}L${P[0][0]},${m.t+h}Z" class="an" fill="url(#deg-area)"/>`;
+  s+=`<path d="${p}" fill="none" class="an" stroke="var(--series-1)" stroke-width="2.500" stroke-linecap="round"/>`;
+  vals.forEach((v,i)=>{if(v!=null)s+=`<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/>`;
+    s+=`<rect x="${X(i)-(w/Math.max(n,1))/2}" y="${m.t}" width="${w/Math.max(n,1)}" height="${h}" fill="transparent" data-i="${i}"/>`;
+    if(i%cada(n,w)==0)s+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle">${dm(datos[i].DIA)}</text>`});
+  s+="</svg>";cont.innerHTML=s+'<div class="tip"></div>';hover(cont,datos,campo,fmt)}
+function nice(max){const p=Math.pow(10,Math.floor(Math.log10(max))),st=[1,2,2.5,5,10].map(x=>x*p).find(x=>max/x<=5)||p*10;const t=[];for(let v=0;v<=max+st*0.999;v+=st)t.push(+v.toFixed(6));return t.length<2?[0,st]:t}
+function hover(cont,datos,campo,fmt){const tip=cont.querySelector(".tip");
+  cont.querySelectorAll("rect[data-i]").forEach(r=>{r.addEventListener("mousemove",e=>{const d=datos[+r.dataset.i],b=cont.getBoundingClientRect();
+    tip.innerHTML=`<b>${dm(d.DIA)}</b><br>Ventas ${f(d.VENTAS,nf)} · Horas ${f(d.HORAS,n1)}<br>SPH ${f(d.SPH,n2)} · Asesores ${f(d.AGENTES,nf)}`;
+    tip.style.display="block";tip.style.left=Math.min(e.clientX-b.left+12,b.width-170)+"px";tip.style.top=(e.clientY-b.top-10)+"px"});
+    r.addEventListener("mouseleave",()=>tip.style.display="none")})}
+function spark(datos){const W=280,H=44,max=Math.max(1,...datos.map(r=>r.VENTAS||0)),bw=W/Math.max(datos.length,1);
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">`+datos.map((r,i)=>{const bh=(r.VENTAS||0)/max*(H-2);return `<rect x="${i*bw+1}" y="${H-bh}" width="${Math.max(1,bw-3)}" height="${bh}" rx="3" fill="var(--series-1)"/>`}).join("")+"</svg>"}
+
+/* ---------- tablas con orden, filtro y descarga CSV ---------- */
+const der=c=>c[2]&&!["DIA","ALERTA"].includes(c[0])?' class="n"':"";
+function tabla(cont,filas,cols,nombre){
+  let orden=null,asc=false,filtro="",coord="";const coords=[...new Set(filas.map(r=>r.COORDINADOR).filter(Boolean))].sort();
+  cont.innerHTML=`<div class="bar"><h3>${esc(nombre)}</h3>${filas.length&&filas[0].COORDINADOR!==undefined&&coords.length>1?`<select aria-label="Coordinador"><option value="">Todos los coordinadores</option>${coords.map(c=>`<option>${esc(c)}</option>`).join("")}</select>`:""}<input type="search" placeholder="Buscar…" aria-label="Buscar"><button class="btn">Descargar CSV</button></div><div class="tabla"></div>`;
+  const pinta=()=>{let rs=filas.filter(r=>(!coord||r.COORDINADOR===coord)&&(!filtro||JSON.stringify(r).toLowerCase().includes(filtro)));
+    if(orden)rs=[...rs].sort((a,b)=>{const x=a[orden],y=b[orden];return (x==null)-(y==null)||(x<y?-1:x>y?1:0)*(asc?1:-1)});
+    cont.querySelector(".tabla").innerHTML=rs.length?`<table><thead><tr>${cols.map(c=>`<th data-c="${c[0]}"${der(c)}>${c[1]}${orden===c[0]?(asc?" ▲":" ▼"):""}</th>`).join("")}</tr></thead><tbody>${rs.map(r=>`<tr>${cols.map(c=>`<td${der(c)}>${c[2]?c[2](r[c[0]],r):esc(r[c[0]])}</td>`).join("")}</tr>`).join("")}</tbody></table>`:'<div class="vacio">Sin filas</div>';
+    cont.querySelectorAll("th").forEach(th=>th.onclick=()=>{asc=orden===th.dataset.c?!asc:false;orden=th.dataset.c;pinta()});cont._rs=rs};
+  cont.querySelector("input").oninput=e=>{filtro=e.target.value.toLowerCase();pinta()};
+  const sel=cont.querySelector("select");if(sel)sel.onchange=e=>{coord=e.target.value;pinta()};
+  cont.querySelector("button").onclick=()=>{const rs=cont._rs||filas,lin=[cols.map(c=>c[1]).join(";")].concat(rs.map(r=>cols.map(c=>{const v=r[c[0]];return typeof v==="number"?String(v).replace(".",","):'"'+String(v??"").replace(/"/g,'""')+'"'}).join(";")));
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+lin.join("\r\n")],{type:"text/csv"}));a.download=nombre.replace(/\W+/g,"_")+".csv";a.click()};
+  pinta()}
+
+/* ---------- vistas ---------- */
+/* tarjetas del mes: ventas, horas y SPH, sin importes */
+function operativo(){return conMes.length?`<div class="grid cards anch">${conMes.map(c=>{const d=window.PANEL[c],t=totales(d);return `<div class="card" style="cursor:pointer" data-ir="${c}/dia">
+  <h2>${NOMBRES[c]}</h2><div class="sub">Del 1 al ${dm(d.ultimo_dia)}</div>
+  <div class="kpis"><div><div class="v">${f(t.v,nf)}</div><div class="l">Ventas mes</div></div><div><div class="v">${f(t.sph,n2)}</div><div class="l">SPH mes</div></div><div><div class="v">${f(t.h,nf)}</div><div class="l">Horas</div></div>
+  <div><div class="v">${f(t.u.VENTAS,nf)}</div><div class="l">Ventas ${dm(t.u.DIA)}</div></div><div><div class="v">${f(t.u.SPH,n2)}</div><div class="l">SPH ${dm(t.u.DIA)}</div></div><div><div class="v ${t.al?"aviso":""}">${f(t.al,nf)}</div><div class="l">Alertas</div></div></div>
+  ${spark(d.diario)}<div class="sub">Ventas por día</div></div>`}).join("")}</div>`:'<div class="card vacio">Todavía no hay informe del mes. Usa la opción 1 o 7 del Bot de Descargas.</div>'}
+
+/* informe por dia y por asesor */
+function diaAsesor(cont,c){const d=window.PANEL[c];if(!d){cont.innerHTML='<div class="card vacio">Todavía no hay informe del mes de esta campaña. Usa la opción 1 o 7 del Bot de Descargas.</div>';return}
+  const t=totales(d),det=d.detalle||[],dias=[...new Set(det.map(r=>r.DIA))].sort().reverse(),pr=d.productos||[];
+  cont.innerHTML=`<div class="grid tiles">
+   ${[["Ventas mes",f(t.v,nf)],["Horas mes",f(t.h,nf)],["SPH mes",f(t.sph,n2)],[`Ventas ${dm(t.u.DIA)}`,f(t.u.VENTAS,nf)],[`SPH ${dm(t.u.DIA)}`,f(t.u.SPH,n2)],["Asesores",f(t.ases,nf)]].map(x=>`<div class="card tile"><div class="l">${x[0]}</div><div class="v">${x[1]}</div></div>`).join("")}</div>
+   <div class="grid two gap"><div class="card"><h3>Ventas por día</h3><div class="chart" id="g1"></div></div><div class="card"><h3>SPH por día</h3><div class="chart" id="g2"></div></div></div>
+   <div class="card gap" id="t1"></div>
+   ${dias.length?`<div class="card gap"><div class="bar"><h3>Asesor por día</h3><select id="que" aria-label="Qué mostrar"><option value="VENTAS">Ventas</option><option value="HORAS">Horas</option><option value="SPH">SPH</option></select></div><div class="tabla matriz" id="mx"></div></div>`:""}
+   <div class="grid two gap"><div class="card" id="t2"></div><div class="card" id="t3"></div></div>
+   <div class="card gap" id="t4"></div>${d.excel?`<p class="pie">Respaldo: <a class="btn" href="${esc(d.excel)}">Excel del informe</a></p>`:""}`;
+  const el=i=>document.getElementById(i),nom=NOMBRES[c];
+  barras(el("g1"),d.diario,"VENTAS",nf,"Ventas por día");linea(el("g2"),d.diario,"SPH",n2,"SPH por día");
+  const cu=v=>v?`<span class="badge ${v==="Q1"?"q1":v==="Q4"?"q4":""}">${v}</span>`:"–";
+  if(dias.length){
+    const as={};det.forEach(r=>{const a=as[r.AGENTE]=as[r.AGENTE]||{n:r.NOMBRE,c:r.COORDINADOR,d:{},V:0,H:0};a.d[r.DIA]=r;a.V+=r.VENTAS;a.H+=r.HORAS});
+    const orden=[...dias].reverse(),mx=()=>{const q=el("que").value,val=(v,h)=>q==="VENTAS"?f(v,nf):q==="HORAS"?f(h,n1):h?f(v/h,n2):"–";
+      el("mx").innerHTML=`<table class="ctl"><thead><tr><th>Asesor</th>${orden.map(x=>`<th>${dm(x)}</th>`).join("")}<th>Mes</th></tr></thead><tbody>${Object.values(as).sort((a,b)=>b.V-a.V).map(a=>`<tr><td>${esc(a.n)}</td>${orden.map(x=>`<td>${a.d[x]?val(a.d[x].VENTAS,a.d[x].HORAS):""}</td>`).join("")}<td><b>${val(a.V,a.H)}</b></td></tr>`).join("")}</tbody></table>`};
+    el("que").onchange=mx;mx()}
+  const rk=[["PUESTO","#"],["AGENTE","Agente"],["NOMBRE","Nombre"],["COORDINADOR","Coordinador"],["VENTAS","Ventas",v=>f(v,nf)],["HORAS","Horas",v=>f(v,n1)],["DIAS","Días",v=>f(v,nf)],["SPH","SPH",v=>f(v,n2)],["CUARTIL","Cuartil",cu]];
+  if(d.ranking.some(r=>r.CUMPLIMIENTO!=null))rk.push(["CUMPLIMIENTO","Cumpl. meta SPH",pc]);
+  tabla(el("t1"),d.ranking,rk,`Ranking del mes · ${nom}`);
+  tabla(el("t2"),d.coordinadores,[["COORDINADOR","Coordinador"],["ASESORES","Asesores",v=>f(v,nf)],["VENTAS","Ventas",v=>f(v,nf)],["HORAS","Horas",v=>f(v,n1)],["SPH","SPH",v=>f(v,n2)]],`Coordinadores · ${nom}`);
+  const dc=[["DIA","Día",v=>dm(v)],["VENTAS","Ventas",v=>f(v,nf)],["HORAS","Horas",v=>f(v,n1)],["AGENTES","Asesores",v=>f(v,nf)],["SPH","SPH",v=>f(v,n2)]];
+  if(d.diario.some(r=>r.LLAMADAS))dc.push(["LLAMADAS","Llamadas",v=>f(v,nf)],["CONVERSION","Conversión",pc]);
+  tabla(el("t3"),d.diario,dc.concat(pr.map(p=>[p,p,v=>f(v,nf)])),`Resumen diario · ${nom}`);
+  tabla(el("t4"),d.alertas,[["DIA","Día",v=>v?dm(v):"Mes"],["AGENTE","Agente"],["NOMBRE","Nombre"],["COORDINADOR","Coordinador"],["ALERTA","Alerta",v=>`<span style="text-align:left;display:block">${esc(v)}</span>`]],`Alertas · ${nom}`)}
+
+/* ---------- de cuando es cada dato ---------- */
+const hoyPeru=()=>new Date(Date.now()-5*3600e3).toISOString().slice(0,10);
+const corto=s=>s?dm(s)+" "+s.slice(11,16):"";
+function selloMes(cs){const ds=cs.filter(c=>window.PANEL[c]).map(c=>window.PANEL[c]);if(!ds.length)return "";
+  const u=[...new Set(ds.map(d=>d.ultimo_dia))].sort(),g=ds.map(d=>d.generado).sort();
+  return `<span class="sello">Mes cerrado hasta el ${u.length>1?`${dm(u[0])} (alguna hasta el ${dm(u[u.length-1])})`:dm(u[0])} <i>actualizado ${corto(g[0])}</i></span>`}
+function selloHoy(cs){const ds=cs.map(corteDe).filter(Boolean).sort((a,b)=>(a.dia+a.momento<b.dia+b.momento?1:-1));if(!ds.length)return "";
+  const d=ds[0],hoy=d.dia===hoyPeru();
+  return `<span class="sello hoy">${hoy?(d.cierre?"Hoy, cierre":"Hoy, parcial"):`Último corte: ${dm(d.dia)}${d.cierre?", cierre":", parcial"}`} <i>datos hasta las ${d.momento} Perú (${d.momento_es} España)</i></span>`}
+/* un corte de un dia que el mes ya cerro no es "aparte del mes" */
+function notaHoy(cs){const dentro=cs.every(c=>window.PANEL[c]&&corteDe(c).dia<=window.PANEL[c].ultimo_dia);
+  return `<span class="sub" style="align-self:center">${dentro?"Ese día ya está dentro del mes cerrado. El corte de hoy saldrá aquí.":"No está sumado en los números del mes."}</span>`}
+function atraso(){const v=Object.values(EST.campanas).map(e=>e.periodo.hasta).sort()[0],a=new Date(Date.now()-29*3600e3).toISOString().slice(0,10);
+  return v&&v<a?`<div class="nota">Las descargas del mes llegan hasta el ${dm(v)}. Para ponerlas al día usa la opción 1 del Bot de Descargas.</div>`:""}
+
+/* ---------- corte por hora: lo que va de hoy, aparte del mes ---------- */
+const CORTE=(()=>{
+const n=(x,d=0)=>x==null?"–":x.toLocaleString("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:"always"}),p=(x,d=0)=>x==null?"–":n(x*100,d)+"\u00a0%";
+const ICO={bien:"✓",ojo:"!",mal:"✕"},niv=r=>r>=1?"bien":r>=.9?"ojo":"mal",est=(e,t)=>`<span class="est ${e}">${ICO[e]} ${t}</span>`;
+const titulo=d=>d.cierre?"Cierre del día":`Corte de las ${d.corte}`;
+function fallo(c){const e=window.CORTE_ESTADO[CLAVE[c]],d=corteDe(c);if(!e||!/^FALLO|^SIN/.test(e.resultado)||(d&&d.dia+" "+d.momento>e.cuando))return "";
+  return `<div class="nota">${NOMBRES[c]}: el corte de las ${esc(e.corte)} del ${dm(e.cuando)} ${/^SIN/.test(e.resultado)?"salió sin actividad":`no salió (${esc(e.resultado.replace(/^FALLO:? ?/,""))})`}.${d?" Abajo está el anterior.":""}</div>`}
+function motivo(c){const e=window.CORTE_ESTADO[CLAVE[c]];return !e?"Todavía no se ha hecho":/^SIN/.test(e.resultado)?`Sin actividad a las ${esc(e.corte)}`:/^FALLO/.test(e.resultado)?"No salió: "+esc(e.resultado.replace(/^FALLO:? ?/,"")):"Todavía no se ha hecho"}
+function tarjeta(c,sel){const d=corteDe(c);if(!d)return `<button data-corte="${c}" ${sel===undefined?"":`aria-pressed="${c===sel}"`}><b>${NOMBRES[c]}</b><br><span class="g">Sin corte</span><br><span class="sub">${motivo(c)}</span></button>`;const k=d.k,r=k.plan_hora?k.ventas/k.plan_hora:null;
+  return `<button data-corte="${c}" ${sel===undefined?"":`aria-pressed="${c===sel}"`}><b>${NOMBRES[c]}</b><br><span class="g">${n(k.ventas)}</span> ventas<br>${r!=null?est(niv(r),p(r)+(d.cierre?" del plan":" del plan a esta hora")):'<span class="sub">sin plan</span>'}<br><span class="sub">${d.dia===hoyPeru()?"Hoy":"Último dato: "+dm(d.dia)} · ${d.cierre?"cierre":"corte "+d.corte}</span></button>`}
+function kpis(d){const k=d.k,c=d.cierre,cas=[],r=k.plan_hora?k.ventas/k.plan_hora:null,kp=(l,v,s)=>cas.push(`<div><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s||""}</div></div>`);
+  const gr=k.grupos.length>1?k.grupos.map(g=>`${esc(g.nombre)} ${n(g.ventas)}`).join(" · ")+"<br>":"";
+  kp("Ventas",n(k.ventas),gr+(r!=null?`${est(niv(r),p(r))} de ${n(k.plan_hora)} previstas ${c?"":"a esta hora"}`:""));
+  if(!c&&k.proy!=null)kp("Cierre previsto","~"+n(k.proy),(k.plan?`plan del día ${n(k.plan)}`:"ventas")+(k.proy_fiable?"":"<br>orientativo: aún hay pocas ventas"));
+  if(d.inbound){kp("Llamadas recibidas",n(k.rec),k.previstas_hora?`previstas ${n(k.previstas_hora)} ${c?"":"a esta hora"}`:"");
+    kp("NDA",p(k.nda,1),k.nda!=null?est(k.nda>=.95?"bien":k.nda>=.9?"ojo":"mal","meta 95 %")+` · ${n(k.rec-k.ate)} sin atender`:"")}
+  else kp("Llamadas realizadas",n(k.ate),k.conv!=null?`${p(k.conv,1)} acaban en venta`:"");
+  kp("Horas conectadas",n(k.horas,1),`${n(k.asesores)} asesores`+(k.plan_horas?` · plan del día ${n(k.plan_horas)}`:""));
+  kp("SPH",n(k.sph,2),k.sph_dias?`media reciente ${n(k.sph_dias,2)}`:"ventas por hora");
+  return `<div class="kp">${cas.join("")}</div>`}
+function grafico(d,W){const H=d.horas,A=220,izq=34,base=A-24,top=12;if(!H.length)return "";
+  const ref=H.some(x=>x.plan!=null)?"plan":H.some(x=>x.media!=null)?"media":null,max=Math.max(1,...H.map(x=>Math.max(x.ventas||0,ref?x[ref]||0:0)));
+  const paso=[1,2,5,10,20,25,50,100,200].find(s=>max/s<=4)||500,tope=Math.ceil(max/paso)*paso,y=v=>base-v/tope*(base-top),an=(W-izq)/H.length,b=Math.min(42,an*.62);let s="";
+  for(let v=0;v<=tope;v+=paso)s+=`<line x1="${izq}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${izq-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  H.forEach((x,i)=>{const cx=izq+an*(i+.5),h=x.ventas?base-y(x.ventas):0,rr=Math.min(4,h);
+    if(h)s+=`<path d="M${cx-b/2},${base}v${-(h-rr)}q0,${-rr} ${rr},${-rr}h${b-2*rr}q${rr},0 ${rr},${rr}v${h-rr}z" class="ba" fill="url(#deg-barra)"${x.parcial?' opacity=".55"':""}/>`;
+    if(ref&&x[ref]!=null)s+=`<line x1="${cx-b/2-5}" x2="${cx+b/2+5}" y1="${y(x[ref])}" y2="${y(x[ref])}" stroke="var(--surface-1)" stroke-width="5"/><line x1="${cx-b/2-5}" x2="${cx+b/2+5}" y1="${y(x[ref])}" y2="${y(x[ref])}" stroke="var(--plan)" stroke-width="2"/>`;
+    s+=`<text x="${cx}" y="${A-8}" text-anchor="middle">${x.h} h</text><rect data-i="${i}" x="${izq+an*i}" y="0" width="${an}" height="${A}" fill="transparent"/>`});
+  return W?`<svg viewBox="0 0 ${W} ${A}" role="img" aria-label="Ventas por hora; los valores están en la tabla hora por hora">${DEF}${s}</svg><div class="tip"></div>`:`<section><h3>Ventas en cada hora (hora Perú)</h3><div class="ley"><span><i class="b" style="background:var(--series-1)"></i>Ventas</span>${ref?`<span><i style="background:var(--plan)"></i>${ref==="plan"?"Plan de esa hora":"Media de días iguales"}</span>`:""}</div><div class="chart"></div></section>`}
+const tb=(cab,fil)=>`<div class="tabla"><table class="ctl"><thead><tr>${cab.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${fil.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+function horas(d){const H=d.horas.filter(x=>x.ventas!=null),inb=d.inbound,cp=H.some(x=>x.plan!=null);let ac=0,pl=0;
+  return `<section><h3>Hora por hora</h3>${tb(["Perú","España","Ventas",...(cp?["Plan"]:[]),"Acumulado",...(cp?["Plan acum."]:[]),...(inb?["Recibidas","Atendidas","NDA","Ventas / atendida"]:["Llamadas","Ventas / llamada"])],
+    H.map(x=>{ac+=x.ventas;pl+=x.plan||0;return [`${x.h}:00${x.parcial?" (en curso)":""}`,`${x.es}:00`,n(x.ventas),...(cp?[n(x.plan,1)]:[]),n(ac),...(cp?[n(pl,1)]:[]),...(inb?[n(x.rec),n(x.ate),x.rec?p(x.ate/x.rec,1):"–"]:[n(x.ate)]),x.ate?p(x.ventas/x.ate,inb?0:1):"–"]}))}</section>`}
+const ases=(l,vacio)=>l.length?tb(["Asesor","Ventas","Horas",l[0].esperadas!=null?"Esperadas":"SPH"],l.map(a=>[esc(a.nombre),n(a.ventas),a.horas?n(a.horas,1):"–",a.esperadas!=null?n(a.esperadas,1):n(a.sph,2)])):`<p class="sub">${vacio}</p>`;
+function detalle(c){const d=corteDe(c);if(!d)return fallo(c)||'<div class="card vacio">Todavía no se ha hecho ningún corte de esta campaña. Hazlo con la opción 8 del Bot de Descargas.</div>';
+  const top=d.asesores.filter(a=>a.ventas>0);
+  return `${fallo(c)}<article class="card corte"><div class="bar"><h2 style="flex:1;font-size:18px">${NOMBRES[c]} · ${titulo(d)} <span class="sub">${dm(d.dia)}</span></h2><button class="btn" data-copiar="${c}">Copiar en texto</button></div>
+   ${d.avisos.length?`<div class="nota">${d.avisos.map(a=>"Aviso: "+esc(a)+".").join("<br>")}</div>`:""}${kpis(d)}
+   <section class="dos"><div><h3>Lectura</h3><ul>${d.lectura.map(l=>`<li><span class="est ${l[0]}">${ICO[l[0]]}</span><span>${esc(l[1])}</span></li>`).join("")||"<li>Sin datos para comparar todavía.</li>"}</ul></div>
+   ${d.acciones.length?`<div><h3>Qué hacer</h3><ol>${d.acciones.map((a,i)=>`<li><b>${i+1}</b><span>${esc(a)}</span></li>`).join("")}</ol></div>`:""}</section>
+   ${grafico(d)}${horas(d)}
+   <section class="dos"><div><h3>Los 5 que más venden</h3>${ases(top.slice(0,5),"Todavía no hay ventas.")}</div><div><h3>A reforzar</h3>${ases(d.reforzar,"Nadie está por debajo de la mitad de lo esperado por sus horas.")}</div></section>
+   ${d.cortes.length>1?`<section><h3>Cortes de este día</h3>${tb(["Corte (Perú)","Ventas","Plan a esa hora","Horas","SPH",d.inbound?"Recibidas":"Llamadas",...(d.inbound?["NDA"]:[]),"Cierre previsto"],d.cortes.map(x=>[x.cierre?"Cierre":x.corte,n(x.ventas),n(x.plan_hora),n(x.horas,1),n(x.sph,2),n(d.inbound?x.rec:x.ate),...(d.inbound?[p(x.nda,1)]:[]),x.proy==null?"–":"~"+n(x.proy)]))}</section>`:""}
+   <section><details><summary>Todos los asesores (${d.asesores.length})</summary>${ases(d.asesores,"")}</details></section></article>`}
+function enlazar(m){m.querySelectorAll("[data-copiar]").forEach(b=>b.onclick=async()=>{const x=corteDe(b.dataset.copiar).texto;
+    try{await navigator.clipboard.writeText(x)}catch{const t=document.createElement("textarea");t.value=x;document.body.append(t);t.select();document.execCommand("copy");t.remove()}
+    b.textContent="Copiado";setTimeout(()=>b.textContent="Copiar en texto",1500)});
+  m.querySelectorAll(".corte").forEach(a=>{const d=corteDe(a.querySelector("[data-copiar]").dataset.copiar),g=a.querySelector(".chart");if(!g)return;dibujar(g,()=>{g.innerHTML=grafico(d,anchoDe(g));const tip=g.querySelector(".tip");
+    g.querySelectorAll("rect[data-i]").forEach(r=>{r.onmousemove=e=>{const x=d.horas[r.dataset.i],b=g.getBoundingClientRect();
+      tip.innerHTML=`<b>${x.h}:00 Perú</b> · ${x.es}:00 España<br>Ventas ${n(x.ventas)}${x.plan!=null?` · plan ${n(x.plan,1)}`:""}${x.media!=null?`<br>Media de días iguales ${n(x.media,1)}`:""}`;
+      tip.style.display="block";tip.style.left=Math.max(0,Math.min(e.clientX-b.left+12,b.width-210))+"px";tip.style.top=(e.clientY-b.top-10)+"px"};r.onmouseleave=()=>tip.style.display="none"})})})}
+return{detalle,tarjeta,enlazar,fallo}})();
+let selCorte=null;
+function hoyPorHora(){const m=document.getElementById("main"),hay=camps.filter(corteDe);
+  if(!hay.length){m.innerHTML=camps.map(CORTE.fallo).join("")+'<div class="card vacio">Aún no hay ningún corte. Hazlo con la opción 8 del Bot de Descargas, o la 9 para uno cada hora.</div>';return}
+  if(!ORDEN.includes(selCorte))selCorte=hay.find(c=>corteDe(c).dia===hoyPeru())||hay[0];
+  m.innerHTML=`<div class="sellos">${selloHoy(hay)}${notaHoy(hay)}</div>${ORDEN.filter(c=>c!==selCorte).map(CORTE.fallo).join("")}<div class="eleg">${ORDEN.map(c=>CORTE.tarjeta(c,selCorte)).join("")}</div>${CORTE.detalle(selCorte)}`;
+  m.querySelectorAll("[data-corte]").forEach(b=>b.onclick=()=>{selCorte=b.dataset.corte;hoyPorHora();document.querySelector(`[data-corte="${selCorte}"]`).focus()});CORTE.enlazar(m)}
+
+/* ---------- descargas y cuadre ---------- */
+const RES={OK:["bien","▲","Bien"],AVISOS:["ojo","●","Bien, con avisos"]};
+function estBot(b){if(!b||!b.resultado)return "–";const e=RES[b.resultado]||["mal","▼",b.resultado[0]+b.resultado.slice(1).toLowerCase()];return `<span class="est ${e[0]}">${e[1]} ${esc(e[2])}</span>`}
+const estDesc=e=>e.completa?'<span class="est bien">▲ Completas</span>':`<span class="est mal">▼ Faltan ${e.falta.length}</span>`;
+function descargas(cont,cs){const hay=cs.filter(estDe),uno=cs.length===1;
+  if(!hay.length){cont.innerHTML='<div class="card vacio">Todavía no hay datos de las descargas. Usa la opción 1 o 7 del Bot de Descargas.</div>';return}
+  cont.innerHTML=`${atraso()}<div class="card"><h3>Estado</h3><div class="tabla larga"><table class="izqs"><thead><tr><th>Campaña</th><th>Descargas</th><th>Llegan hasta</th><th>Último archivo bajado</th><th>Informe y cuadre</th><th>Resultado</th></tr></thead><tbody>
+   ${hay.map(c=>{const e=estDe(c),b=e.bot||{};return `<tr><td class="nw">${NOMBRES[c]}</td><td>${estDesc(e)}</td><td>${dm(e.periodo.hasta)}</td><td>${corto(e.bajado)}</td><td>${estBot(b)}<br><span class="sub">${esc(b.cuando||"")}</span></td><td>${esc((b.detalle||"").replace(/\s*\(\d+ aviso\(s\)\)/,"").replace(", 0 llamadas","").replace(/dias/g,"días"))}</td></tr>`}).join("")}</tbody></table></div></div>
+   ${hay.map(c=>{const e=estDe(c),l=[...e.falta.map(x=>"Falta "+x),...e.fallos,...new Set((e.bot||{}).avisos||[])];return l.length?`<div class="card gap"><h3>Avisos${uno?"":" · "+NOMBRES[c]}</h3><ul class="lista">${l.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}).join("")}
+   ${uno&&window.CUADRE[CLAVE[cs[0]]]?cuadre(window.CUADRE[CLAVE[cs[0]]]):""}
+   <div class="card gap"><h3>Archivos de cada descarga</h3><div class="tabla larga"><table class="izqs"><thead><tr>${uno?"":"<th>Campaña</th>"}<th>Informe</th><th>De dónde</th><th>Estado</th><th>Días</th><th>Archivos</th></tr></thead><tbody>
+   ${hay.flatMap(c=>Object.entries(estDe(c).informes).map(([n,i])=>`<tr>${uno?"":`<td class="nw">${NOMBRES[c]}</td>`}<td>${esc(n)}</td><td>${esc(i.plataforma)}</td><td>${i.al_dia?'<span class="est bien">▲ Al día</span>':'<span class="est mal">▼ Falta</span>'}</td><td class="nw">${i.desde?dm(i.desde)+" al "+dm(i.hasta):"–"}${i.huecos.length&&i.desde?`<br><span class="sub">sin ${i.huecos.slice(0,6).map(dm).join(", ")}</span>`:""}</td><td class="sub" title="${esc(i.archivos.join("\n"))}">${i.archivos.length>2?i.archivos.length+" archivos":esc(i.archivos.join(", "))||"–"}</td></tr>`)).join("")}</tbody></table></div></div>
+   ${EST.respaldo?`<p class="pie">Los Excel son el respaldo de este panel: <a class="btn" href="${esc(EST.respaldo)}">Abrir la carpeta</a></p>`:""}`}
+function cuadre(q){const F=q.filas,ms=[["VENTAS","Ventas",nf],["HORAS","Horas",n1],["LLAMADAS","Llamadas",nf]].filter(m=>F.some(r=>r[m[0]+" ORIGINAL"]!=null));
+  const E={"CUADRA":["bien","▲","Cuadra"],"NO CUADRA":["mal","▼","No cuadra"],"SIN DESCARGAR":["mal","▼","Sin descargar"],"SIN CUADRE":["mal","▼","Sin cuadre"],"LABORABLE SIN ACTIVIDAD":["ojo","●","Laborable sin actividad"]};
+  return `<div class="card gap"><h3>Cuadre día por día: archivo original contra panel</h3><div class="tabla larga"><table class="ctl"><thead><tr><th></th>${ms.map(m=>`<th class="gr" colspan="2">${m[1]}</th>`).join("")}<th class="in" colspan="2"></th></tr><tr><th>Día</th>${ms.map(()=>`<th class="in">Original</th><th>Panel</th>`).join("")}<th class="in izq">Estado</th><th class="izq">Nota</th></tr></thead><tbody>
+   ${F.filter(r=>r.ESTADO!=="NO LABORABLE").map(r=>{const e=E[r.ESTADO];return `<tr><td>${dm(r.DIA)}</td>${ms.map(m=>`<td class="in">${f(r[m[0]+" ORIGINAL"],m[2])}</td><td>${f(r[m[0]+" INFORME"],m[2])}</td>`).join("")}<td class="in izq">${e?`<span class="est ${e[0]}">${e[1]} ${e[2]}</span>`:esc(r.ESTADO)}</td><td class="izq sub">${esc(r.NOTA)}</td></tr>`}).join("")}</tbody></table></div></div>`}
+
+/* ---------- consuntiva: cierre de cada dia por asesor y acumulado del mes. Lleva RIC: solo en este PC ---------- */
+function consuntiva(cont,c){const q=window.CONSUNTIVA[CLAVE[c]],nom=NOMBRES[c];
+  if(!q){cont.innerHTML=`<div class="card vacio">${location.protocol==="file:"||window.WEB?"Todavía no hay consuntiva de esta campaña. Usa la opción 1 o 7 del Bot de Descargas.":"La consuntiva lleva RIC: solo se ve abriendo el panel en el PC de los bots."}</div>`;return}
+  const D=[...q.dias].reverse(),pr=q.productos||[],P=q.pendientes,ne=new Intl.NumberFormat("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:"always"}),e2=v=>v==null?"–":ne.format(v)+"\u00a0€",ult=q.dias.filter(d=>d.ric).map(d=>d.dia);
+  const quien=a=>{const x=q.asesores[a]||["",""];return{AGENTE:a,NOMBRE:x[0]||a,COORDINADOR:x[1]||"SIN ASIGNAR"}},nombre=a=>esc((q.asesores[a]||[])[0]||a);
+  const cols=(...x)=>[["AGENTE","Agente"],["NOMBRE","Nombre"],["COORDINADOR","Coordinador"],["RIC","RIC",e2],["VENTAS","Ventas",v=>f(v,nf)],["HORAS","Horas",v=>f(v,n2)],["SPH","SPH",v=>f(v,n2)],...x,...pr.map(p=>[p,p,v=>f(v,nf)])];
+  const fila=r=>({...quien(r.a),RIC:r.ric,VENTAS:r.v,HORAS:r.h,SPH:r.h?r.v/r.h:null,DIAS:r.d,...Object.fromEntries(pr.map((p,i)=>[p,r.p[i]]))});
+  cont.innerHTML=`${P.length?`<div class="nota"><b>RIC pendiente en ${P.length===1?"1 día":P.length+" días"}:</b> ${P.length>6?`del ${dm(P[0])} al ${dm(P[P.length-1])}, marcados en la lista de abajo`:P.map(dm).join(", ")}. Escríbelo con la opción E del Bot de Descargas y la consuntiva se rellena sola.</div>`:""}
+   <div class="card"><div class="bar"><label>Consuntiva del día <select id="cd">${D.map(d=>`<option value="${d.dia}">${dm(d.dia)}${d.ric||!d.ventas?"":" · RIC pendiente"}</option>`).join("")}</select></label></div><div id="ct"></div></div>
+   <div class="card gap" id="c1"></div><div id="cx" class="gap"></div><div class="card gap" id="c2"></div><div class="card gap" id="c3"></div>
+   <p class="pie">RIC de cada asesor = sus ventas × RIC total del día ÷ ventas totales del día.${q.excel?` Respaldo: <a class="btn" href="${esc(q.excel)}">Excel de la consuntiva</a>`:""}</p>`;
+  const el=i=>document.getElementById(i),ver=()=>{const d=D.find(x=>x.dia===el("cd").value),k=ctl(c),r=k&&(k.diario.find(x=>x.dia===d.dia)||{}).real;
+    const hay=new Set(d.filas.map(x=>x.a)),cero=Object.keys(q.asesores).filter(a=>!hay.has(a));
+    el("ct").innerHTML=`<div class="kpis cons">${[["RIC total",d.ric?e2(d.ric):"Pendiente",r&&r.ingreso?`Según el consolidado: ${eur(r.ingreso)}`:""],["RIC por venta",d.ric&&d.ventas?e2(d.ric/d.ventas):"–",""],["Ventas",f(d.ventas,nf),pr.map((p,i)=>[p,d.filas.reduce((a,x)=>a+x.p[i],0)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]+" "+nf.format(x[1])).slice(0,4).join(" · ")],["Horas",f(d.horas,n2),`${d.conectados} conectados`],["SPH",d.horas?n2.format(d.ventas/d.horas):"–",`${d.con_venta} con venta`]].map(x=>`<div><div class="l">${x[0]}</div><div class="v">${x[1]}</div><div class="l2">${x[2]}</div></div>`).join("")}</div>`;
+    const av=[d.sin_horas.length?`Con ventas y sin horas en el sistema: ${d.sin_horas.map(nombre).join("; ")}.`:"",d.largas.length?`Más de 14 horas, posible sesión abierta: ${d.largas.map(a=>{const h=d.filas.find(x=>x.a===a).h;return `${nombre(a)} (${n1.format(h)} h)`}).join("; ")}.`:"",cero.length?`Sin ventas ni horas ese día: ${cero.map(nombre).join("; ")}.`:""].filter(Boolean);
+    el("cx").innerHTML=av.length?`<div class="sub">${av.join("<br>")}</div>`:"";
+    tabla(el("c1"),d.filas.map(fila).sort((a,b)=>b.VENTAS-a.VENTAS||b.HORAS-a.HORAS),cols(),`Consuntiva del ${dm(d.dia)} · ${nom}`)};
+  el("cd").onchange=ver;ver();
+  tabla(el("c2"),q.acumulado.map(fila).sort((a,b)=>b.VENTAS-a.VENTAS||b.HORAS-a.HORAS),cols(["DIAS","Días",v=>f(v,nf)]),`Acumulado del mes · ${nom}${P.length&&ult.length?` · RIC solo de ${ult.length===1?"1 día":ult.length+" días"} (${ult.map(dm).join(", ")})`:""}`);
+  tabla(el("c3"),D.map(d=>({DIA:d.dia,RIC:d.ric,XV:d.ric&&d.ventas?d.ric/d.ventas:null,VENTAS:d.ventas,HORAS:d.horas,SPH:d.horas?d.ventas/d.horas:null,CONECTADOS:d.conectados,CONVENTA:d.con_venta})),[["DIA","Día",v=>dm(v)],["RIC","RIC total",(v,r)=>v?e2(v):r.VENTAS?'<span class="aviso">Pendiente</span>':"–"],["XV","RIC por venta",e2],["VENTAS","Ventas",v=>f(v,nf)],["HORAS","Horas",v=>f(v,n2)],["SPH","SPH",v=>f(v,n2)],["CONECTADOS","Conectados",v=>f(v,nf)],["CONVENTA","Con venta",v=>f(v,nf)]],`Días del mes · ${nom}`)}
+
+/* ---------- una campana: cinco vistas, cada una con su sello ---------- */
+const VISTAS=[["control","Control del mes"],["hoy","Hoy por hora"],["obj","Objetivos"],["cons","Consuntiva"],["dia","Por día y asesor"],["datos","Descargas y cuadre"]];let vista="";
+function campana(c,v){const m=document.getElementById("main"),k=ctl(c),vs=VISTAS.filter(x=>x[0]!=="control"||k);if(!vs.some(x=>x[0]===v))v=vs[0][0]==="hoy"?"dia":vs[0][0];vista=v;
+  m.innerHTML=`<div class="subnav" role="tablist">${vs.map(x=>`<button role="tab" data-v="${x[0]}" aria-selected="${x[0]===v}">${x[1]}</button>`).join("")}</div>
+   ${v==="datos"||v==="obj"?"":`<div class="sellos">${v==="hoy"?selloHoy([c])+(corteDe(c)?notaHoy([c]):""):selloMes([c])}</div>`}<div id="v"></div>`;
+  m.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>ir(c+"/"+b.dataset.v));const sn=m.querySelector(".subnav"),ac=sn.querySelector("[aria-selected=true]");sn.scrollLeft=ac.offsetLeft-sn.offsetLeft-(sn.clientWidth-ac.offsetWidth)/2;const cont=document.getElementById("v");
+  if(v==="control")controlCampana(cont,k);else if(v==="hoy"){cont.innerHTML=CORTE.detalle(c);CORTE.enlazar(cont)}else if(v==="obj")objetivosCampana(cont,c);else if(v==="cons")consuntiva(cont,c);else if(v==="dia")diaAsesor(cont,c);else descargas(cont,[c])}
+
+/* ---------- control contra el plan (solo en este PC) ---------- */
+const MES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const ge=new Intl.NumberFormat("es-ES",{maximumFractionDigits:0,useGrouping:"always"});
+const sg=t=>t.replace(/^-(0(?!,))?/,(m,z)=>z?"0":"−"),eur=v=>v==null?"–":sg(ge.format(v))+"\u00a0€",dif=v=>v==null?"–":(v>0?"+":v<0?"−":"")+ge.format(Math.abs(v))+"\u00a0€";
+const p0=v=>v==null||!isFinite(v)?"–":sg(ge.format(v*100))+"\u00a0%",p1=v=>v==null||!isFinite(v)?"–":sg(n1.format(v*100))+"\u00a0%";
+const pts=v=>v==null||!isFinite(v)?"–":(v>0?"+":v<0?"−":"")+n1.format(Math.abs(v*100))+"\u00a0pt";
+const raz=(a,b)=>b?a/b:null,mar=x=>x.ingreso-x.coste,gmx=x=>x&&x.ingreso?mar(x)/x.ingreso:null;
+const mesCtl=()=>Object.values(window.CONTROL).map(k=>k.mes).sort().pop();
+const ctl=c=>{const k=window.CONTROL[CLAVE[c]];return k&&k.mes===mesCtl()?k:null};
+/* estado por ingreso contra plan: siempre con simbolo y texto, no solo color */
+function estado(r){const e=r==null?null:r>=.9995?["bien","▲","En plan"]:r>=.9?["ojo","●","Algo por debajo"]:["mal","▼","Por debajo"];
+  return e?`<span class="est ${e[0]}"><span aria-hidden="true">${e[1]}</span>${e[2]}</span>`:"–"}
+function sumaDe(ks,que){const s={};["ingreso","coste","netas","brutas","horas"].forEach(x=>s[x]=ks.reduce((a,k)=>a+((k[que]||{})[x]||0),0));return s}
+
+/* Por que se separa del plan. El ingreso es: inbound = llamadas x ventas por llamada x ingreso por venta;
+   emision = horas x ventas por hora x ingreso por venta. Se dice cada parte contra su plan. */
+function porque(k){const p=k.plan_fecha,r=k.real_fecha,out=[];if(!p.ingreso||!p.brutas||!r.brutas)return out;
+  const inb=r.recibidas>0&&p.previstas>0,base=inb?[p.previstas,r.recibidas]:[p.horas,r.horas];
+  const a=raz(base[1],base[0]),b=raz(r.brutas/base[1],p.brutas/base[0]),v=raz(r.ingreso/r.brutas,p.ingreso/p.brutas);
+  out.push([a,inb?`Llamadas recibidas: ${ge.format(base[1])} de ${ge.format(base[0])} previstas (${p0(a)})`:`Horas de conexión: ${ge.format(base[1])} de ${ge.format(base[0])} (${p0(a)})`]);
+  out.push([b,inb?`Ventas por cada 100 llamadas: ${n1.format(r.brutas/base[1]*100)}, el plan era ${n1.format(p.brutas/base[0]*100)}`:`Ventas por hora: ${n2.format(r.brutas/base[1])}, el plan era ${n2.format(p.brutas/base[0])}`]);
+  out.push([v,`Ingreso por venta: ${n2.format(r.ingreso/r.brutas)} €, el plan era ${n2.format(p.ingreso/p.brutas)} €`]);
+  if(p.coste)out.push([raz(p.coste,r.coste),`Coste: ${eur(r.coste)}, el plan era ${eur(p.coste)} (${p0(raz(r.coste,p.coste))})`]);
+  return out}
+const peor=l=>l.filter(x=>x[0]<.97).sort((a,b)=>a[0]-b[0]),mejor=l=>l.filter(x=>x[0]>1.03).sort((a,b)=>b[0]-a[0]);
+
+/* acumulado: plan de todo el mes (gris) y real (azul), un solo eje en euros */
+function acumulado(cont,ks){dibujar(cont,()=>acumulado_(cont,ks))}
+function acumulado_(cont,ks){const dias=[...new Set(ks.flatMap(k=>k.diario.map(r=>r.dia)))].sort();
+  const ult=ks.map(k=>k.ultimo).sort()[0];let ap=0,ar=0;
+  const D=dias.map(d=>{ks.forEach(k=>{const r=k.diario.find(x=>x.dia===d);if(r){ap+=(r.plan||{}).ingreso||0;ar+=(r.real||{}).ingreso||0}});return{d,p:ap,r:d<=ult?ar:null}});
+  const W=anchoDe(cont),H=W>900?290:240,m={t:14,r:60,b:26,l:56},w=W-m.l-m.r,h=H-m.t-m.b,tk=nice(Math.max(1,...D.map(x=>Math.max(x.p,x.r||0)))),top=tk[tk.length-1];
+  const X=i=>m.l+(D.length<2?0:i*w/(D.length-1)),Y=v=>m.t+h-v/top*h;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ingreso acumulado, real y plan">${DEF}`;
+  tk.forEach(t=>s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${ge.format(t)}</text>`);
+  const pt=c=>D.map((x,i)=>x[c]==null?null:[X(i),Y(x[c])]).filter(Boolean),tr=c=>curva(pt(c)),R=pt("r");
+  if(R.length>1)s+=`<path d="${tr("r")}L${R[R.length-1][0]},${m.t+h}L${R[0][0]},${m.t+h}Z" class="an" fill="url(#deg-area)"/>`;
+  s+=`<path d="${tr("p")}" fill="none" stroke="var(--plan)" stroke-width="2" stroke-dasharray="5 5"/><path d="${tr("r")}" fill="none" class="an" stroke="var(--series-1)" stroke-width="2.500" stroke-linecap="round"/>`;
+  const f0=D.length-1,u=D.filter(x=>x.r!=null).length-1;
+  s+=`<text x="${X(f0)+6}" y="${Y(D[f0].p)+4}">${ge.format(D[f0].p)}</text>`;
+  if(u>=0)s+=`<circle cx="${X(u)}" cy="${Y(D[u].r)}" r="4" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/><text x="${X(u)+4}" y="${Y(D[u].r)+18}" class="fu">${ge.format(D[u].r)}</text>`;
+  D.forEach((x,i)=>{s+=`<rect x="${X(i)-w/D.length/2}" y="${m.t}" width="${w/D.length}" height="${h}" fill="transparent" data-i="${i}"/>`;if(i%cada(D.length,w,60)===0)s+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle">${dm(x.d)}</text>`});
+  pinta2(cont,s,D,x=>`<b>${dm(x.d)}</b><br>${x.r==null?"":`Real ${eur(x.r)}<br>`}Plan ${eur(x.p)}${x.r==null?"":`<br>Diferencia ${dif(x.r-x.p)}`}`,1)}
+/* ingreso de cada dia: barra = real, raya = plan */
+function porDia(cont,k){dibujar(cont,()=>porDia_(cont,k))}
+function porDia_(cont,k){const D=k.diario.filter(r=>r.plan||r.real),W=anchoDe(cont),H=240,m={t:14,r:8,b:26,l:56},w=W-m.l-m.r,h=H-m.t-m.b;
+  const tk=nice(Math.max(1,...D.map(r=>Math.max((r.plan||{}).ingreso||0,(r.real||{}).ingreso||0)))),top=tk[tk.length-1],bw=w/D.length,Y=v=>m.t+h-v/top*h;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ingreso de cada día, real y plan">${DEF}`;
+  tk.forEach(t=>s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${ge.format(t)}</text>`);
+  D.forEach((r,i)=>{const x=m.l+i*bw+3,a=bw-6,v=(r.real||{}).ingreso,q=Math.min(4,a/2);
+    if(v>0){const y=Y(v),z=Math.min(q,m.t+h-y);s+=`<path d="M${x},${m.t+h}V${y+z}Q${x},${y} ${x+z},${y}H${x+a-z}Q${x+a},${y} ${x+a},${y+z}V${m.t+h}Z" class="ba" fill="url(#deg-barra)"/>`}
+    if(r.plan)s+=`<line x1="${x-2}" x2="${x+a+2}" y1="${Y(r.plan.ingreso)}" y2="${Y(r.plan.ingreso)}" stroke="var(--surface-1)" stroke-width="5"/><line x1="${x-2}" x2="${x+a+2}" y1="${Y(r.plan.ingreso)}" y2="${Y(r.plan.ingreso)}" stroke="var(--plan)" stroke-width="2.5"/>`;
+    s+=`<rect x="${m.l+i*bw}" y="${m.t}" width="${bw}" height="${h}" fill="transparent" data-i="${i}"/>`;if(i%cada(D.length,w)===0)s+=`<text x="${x+a/2}" y="${H-8}" text-anchor="middle">${dm(r.dia)}</text>`});
+  pinta2(cont,s,D,r=>`<b>${dm(r.dia)}</b><br>${r.real?`Real ${eur(r.real.ingreso)}<br>`:""}${r.plan?`Plan ${eur(r.plan.ingreso)}`:"Sin plan"}${r.real&&r.plan?`<br>Cumplimiento ${p0(raz(r.real.ingreso,r.plan.ingreso))}`:""}`)}
+function pinta2(cont,s,D,txt,raya){cont.innerHTML=`<div class="ley"><span><i style="background:var(--series-1)"></i>Real</span><span><i ${raya?'class="raya"':'style="background:var(--plan)"'}></i>Plan</span></div><div class="chart">${s}</svg><div class="tip"></div></div>`;
+  const g=cont.querySelector(".chart"),tip=g.querySelector(".tip");g.querySelectorAll("rect[data-i]").forEach(r=>{r.onmousemove=e=>{const b=g.getBoundingClientRect();tip.innerHTML=txt(D[+r.dataset.i]);tip.style.display="block";tip.style.left=Math.max(0,Math.min(e.clientX-b.left+12,b.width-170))+"px";tip.style.top=(e.clientY-b.top-10)+"px"};r.onmouseleave=()=>tip.style.display="none"})}
+const comp=(r,t)=>{const e=r==null||!isFinite(r)?"":r>=.9995?"bien":r>=.9?"ojo":"mal";return `<span class="est ${e}">${{bien:"▲",ojo:"●",mal:"▼"}[e]||""} ${t}</span>`};
+const signo=(v,t)=>comp(v==null?null:v>=0?1:0,t);
+const ficha=(l,v,s)=>`<div class="card tile"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+
+/* lo de hoy en el resumen: en su caja y con su hora, sin sumarlo al mes */
+function tiraHoy(){const hay=camps.filter(corteDe);return hay.length?`<div class="noimp"><h2 class="sec">Hoy por hora</h2><div class="sellos">${selloHoy(hay)}${notaHoy(hay)}</div><div class="eleg">${ORDEN.map(c=>CORTE.tarjeta(c)).join("")}</div></div>`:""}
+function enlaces(m){m.querySelectorAll("[data-ir]").forEach(e=>e.onclick=()=>ir(e.dataset.ir));m.querySelectorAll("[data-corte]").forEach(e=>e.onclick=()=>ir(e.dataset.corte+"/hoy"))}
+function resumen(){const m=document.getElementById("main");m.innerHTML=`<div class="sellos">${selloMes(camps)}</div>${atraso()}${operativo()}${tiraHoy()}`;enlaces(m)}
+function ejecutivo(){const m=document.getElementById("main"),cs=ORDEN.filter(ctl),ks=cs.map(ctl),mes=mesCtl();
+  const pf=sumaDe(ks,"plan_fecha"),rf=sumaDe(ks,"real_fecha"),pm=sumaDe(ks,"plan_mes"),pr=sumaDe(ks,"proyeccion"),pd=sumaDe(ks,"plan_dia"),rd=sumaDe(ks,"real_dia");
+  const g=raz(rf.ingreso,pf.ingreso),d=pr.ingreso-pm.ingreso,ult=[...new Set(ks.map(k=>k.ultimo))].sort(),faltan=ORDEN.filter(c=>!ctl(c)).map(c=>NOMBRES[c]);
+  const ord=cs.map(c=>({c,k:ctl(c)})).map(x=>({...x,dm:mar(x.k.proyeccion)-mar(x.k.plan_mes),mg:mar(x.k.proyeccion)}));
+  const riesgo=ord.filter(x=>x.dm<0||x.mg<0||raz(x.k.proyeccion.ingreso,x.k.plan_mes.ingreso)<.9995).sort((a,b)=>Math.min(a.dm,a.mg)-Math.min(b.dm,b.mg)),bien=ord.filter(x=>!riesgo.includes(x));
+  const fila=(c,k,n)=>{const f=k.real_fecha,p=k.plan_fecha,q=raz(f.ingreso,p.ingreso);return `<tr ${c?`data-c="${c}"`:'class="tot"'}><td>${n}</td><td class="izq">${estado(q)}</td>
+    <td class="in">${eur(p.ingreso)}</td><td>${eur(f.ingreso)}</td><td><span class="medidor"><i style="width:${Math.min(100,(q||0)*100)}%"></i></span>${p0(q)}</td>
+    <td class="in">${eur(mar(f))}</td><td>${dif(mar(f)-mar(p))}</td><td>${p1(gmx(f))}</td><td>${p1(gmx(p))}</td>
+    <td class="in">${eur(k.plan_mes.ingreso)}</td><td>${eur(k.proyeccion.ingreso)}</td><td>${dif(k.proyeccion.ingreso-k.plan_mes.ingreso)}</td><td>${f.recibidas?p1(f.atendidas/f.recibidas):"–"}</td></tr>`};
+  m.innerHTML=`<div class="sellos">${selloMes(cs)}</div>${atraso()}<div class="bar"><div style="flex:1"><p class="titular">Al ${dm(ult[ult.length-1])} el ingreso va al ${p0(g)} del plan. A este ritmo, ${MES[+mes.slice(5)-1]} cierra en ${eur(pr.ingreso)}, ${ge.format(Math.abs(d))} € ${d<0?"por debajo":"por encima"} del plan.</p>
+   <div class="sub">${ult.length>1?`Ojo: las campañas no llegan todas al mismo día (${ult.map(dm).join(", ")}). `:""}${faltan.length?`Falta el control de ${faltan.join(", ")}: no está en los totales. `:""}Uso interno: lleva precios y márgenes.</div></div></div>
+   <div class="grid tiles anch">${ficha("Ingreso a la fecha",eur(rf.ingreso),`Plan ${eur(pf.ingreso)} ${comp(g,`(${p0(g)})`)}`)}${ficha("Margen a la fecha",eur(mar(rf)),`Plan ${eur(mar(pf))} ${signo(mar(rf)-mar(pf),`(${dif(mar(rf)-mar(pf))})`)}`)}${ficha("GM a la fecha",p1(gmx(rf)),`Plan ${p1(gmx(pf))} ${signo(gmx(rf)-gmx(pf),`(${pts(gmx(rf)-gmx(pf))})`)}`)}${ficha("Cierre previsto",eur(pr.ingreso),`Plan ${eur(pm.ingreso)} ${signo(d,`(${dif(d)})`)}`)}${ficha(`Ingreso del ${ult.length>1?"último día":dm(ult[0])}`,eur(rd.ingreso),`Plan ${eur(pd.ingreso)} ${comp(raz(rd.ingreso,pd.ingreso),`(${p0(raz(rd.ingreso,pd.ingreso))})`)}`)}</div>
+   ${tiraHoy()}
+   <h2 class="sec">Cómo va cada campaña</h2><div class="card"><div class="tabla"><table class="ctl"><thead><tr><th colspan="2"></th><th class="gr" colspan="3">Ingreso a la fecha</th><th class="gr" colspan="4">Margen a la fecha</th><th class="gr" colspan="3">Cierre de mes (ingreso)</th><th></th></tr>
+   <tr><th>Campaña</th><th class="izq">Ingreso contra plan</th><th class="in">Plan</th><th>Real</th><th>Cumpl.</th><th class="in">Real</th><th>Contra plan</th><th>GM</th><th>GM plan</th><th class="in">Plan</th><th>Previsto</th><th>Diferencia</th><th>NDA</th></tr></thead>
+   <tbody>${cs.map(c=>fila(c,ctl(c),NOMBRES[c])).join("")}${fila("",{plan_fecha:pf,real_fecha:rf,plan_mes:pm,proyeccion:pr},"Total")}</tbody></table></div></div>
+   <h2 class="sec">Qué está en riesgo y por qué</h2>${riesgo.length?`<div class="grid cards anch">${riesgo.map(x=>{const l=porque(x.k),a=peor(l),b=mejor(l),q=x.k.proyeccion.ingreso<x.k.plan_mes.ingreso?x.k.plan_mes.ingreso-x.k.real_fecha.ingreso:0;
+     return `<div class="card riesgo"><h2>${NOMBRES[x.c]}</h2><p><span class="imp">${x.mg<0?eur(x.mg):dif(x.dm)}</span> <span class="sub">${x.mg<0?`de margen previsto: pierde dinero, ${x.dm>=0?"aunque menos":"y más"} que en el plan (${eur(mar(x.k.plan_mes))})`:x.dm<0?"de margen previsto contra el plan del mes":"de margen previsto, pero el ingreso no llega al plan"}</span></p>
+     ${a.length?`<p>Lo que resta:</p><ul class="lista">${a.map(y=>`<li>${y[1]}</li>`).join("")}</ul>`:x.mg<0?`<p>El ingreso (${eur(x.k.real_fecha.ingreso)}) no cubre el coste (${eur(x.k.real_fecha.coste)}).</p>`:""}
+     ${b.length?`<p>Lo que ayuda:</p><ul class="lista">${b.map(y=>`<li>${y[1]}</li>`).join("")}</ul>`:""}
+     ${q>0&&x.k.faltan?`<p><b>Para llegar al plan de ingreso:</b> ${eur(q/x.k.faltan)} por día en los ${x.k.faltan} días que quedan. El plan de esos días es ${eur((x.k.plan_mes.ingreso-x.k.plan_fecha.ingreso)/x.k.faltan)} por día.</p>`:""}</div>`}).join("")}</div>`:'<div class="card">Ninguna campaña por debajo de su plan.</div>'}
+   ${bien.length?`<p>En plan o por encima, en ingreso y en margen: <b>${bien.map(x=>`${NOMBRES[x.c]} (margen previsto ${dif(x.dm)} contra el plan)`).join(", ")}</b>.</p>`:""}
+   <h2 class="sec">Ingreso acumulado del mes, todas las campañas</h2><div class="card"><div id="ga"></div></div>
+   <p class="sub">Cierre previsto: lo hecho más el plan de los días que faltan, al ritmo de cumplimiento de cada campaña. En plan: 100 % o más. Algo por debajo: de 90 a 99 %. Por debajo: menos de 90 %.</p>
+   <div class="noimp"><h2 class="sec">Ventas y SPH del mes</h2>${operativo()}</div>`;
+  acumulado(document.getElementById("ga"),ks);m.querySelectorAll("tr[data-c]").forEach(e=>e.onclick=()=>ir(e.dataset.c+"/control"));enlaces(m)}
+
+function controlDias(k,inb){const D=k.diario.filter(r=>r.real),z=(v,fx)=>v==null?"–":fx(v),e=v=>ge.format(v);
+  return `<div class="card gap"><h3>Día por día</h3><div class="tabla larga"><table class="ctl"><thead><tr><th></th><th class="gr" colspan="2">Horas</th><th class="gr" colspan="2">Ventas netas</th><th class="gr" colspan="3">Ingreso</th><th class="gr" colspan="2">Coste</th><th class="gr" colspan="3">Margen</th>${inb?'<th class="gr" colspan="3">Llamadas</th>':""}</tr>
+   <tr><th>Día</th>${"<th class='in'>Plan</th><th>Real</th>".repeat(2)}<th class="in">Plan</th><th>Real</th><th>Cumpl.</th><th class="in">Plan</th><th>Real</th><th class="in">Plan</th><th>Real</th><th>GM real</th>${inb?'<th class="in">Previstas</th><th>Recibidas</th><th>NDA</th>':""}</tr></thead><tbody>
+   ${D.map(r=>{const p=r.plan||{},q=r.real,h=p.ingreso!=null;return `<tr><td>${dm(r.dia)}</td><td class="in">${z(p.horas,e)}</td><td>${z(q.horas,e)}</td><td class="in">${z(p.netas,e)}</td><td>${z(q.netas,e)}</td><td class="in">${eur(p.ingreso)}</td><td>${eur(q.ingreso)}</td><td>${h?p0(raz(q.ingreso,p.ingreso)):"–"}</td><td class="in">${eur(p.coste)}</td><td>${eur(q.coste)}</td><td class="in">${h?eur(mar(p)):"–"}</td><td>${eur(mar(q))}</td><td>${p1(gmx(q))}</td>${inb?`<td class="in">${z(p.previstas,e)}</td><td>${z(q.recibidas,e)}</td><td>${q.recibidas?p1(q.atendidas/q.recibidas):"–"}</td>`:""}</tr>`}).join("")}</tbody></table></div></div>`}
+function controlCampana(cont,k){const P=[k.plan_dia||{},k.plan_fecha,k.plan_mes],R=[k.real_dia,k.real_fecha,k.proyeccion],inb=k.real_fecha.recibidas>0;
+  const seg=(a,b,fx,t)=>{if(a==null||b==null)return `<td class="in">${a==null?"–":fx(a)}</td><td>${b==null?"–":fx(b)}</td><td>–</td>`;
+    const r=t==="d"?dif(b-a):t==="p"?pts(b-a):p0(raz(b,a));const v=t==="n"?null:t?b-a:raz(b,a)-1,c=v==null||!isFinite(v)?"":v>=-.0005?"bien":t||v<-.1?"mal":"ojo";
+    return `<td class="in">${fx(a)}</td><td>${fx(b)}</td><td><span class="est ${c}">${c?{bien:"▲",ojo:"●",mal:"▼"}[c]:""} ${r}</span></td>`};
+  const L=[["Horas de conexión",x=>x.horas,v=>ge.format(v)],["Ventas brutas",x=>x.brutas,v=>ge.format(v)],["Ventas netas",x=>x.netas,v=>ge.format(v)],["Ingreso",x=>x.ingreso,eur],["Coste",x=>x.coste,eur,"n"],["Margen",x=>x.ingreso==null?null:mar(x),eur,"d"],["GM",gmx,p1,"p"],["Ventas netas por hora",x=>raz(x.netas,x.horas),v=>n2.format(v)]];
+  if(inb)L.push(["Llamadas recibidas",x=>x.recibidas??x.previstas,v=>ge.format(v),"n"]);
+  const l=porque(k),a=peor(l),b=mejor(l),nda=k.real_fecha.recibidas?k.real_fecha.atendidas/k.real_fecha.recibidas:null;
+  cont.innerHTML=`<p class="sub">${k.dias} días con actividad, quedan ${k.faltan} con plan${nda?` · nivel de atención ${p1(nda)}`:""} · uso interno: lleva precios y márgenes</p>
+   <div class="card"><div class="tabla"><table class="ctl"><thead><tr><th></th><th class="gr" colspan="3">Último día (${dm(k.ultimo)})</th><th class="gr" colspan="3">A la fecha</th><th class="gr" colspan="3">Cierre de mes</th></tr>
+   <tr><th>Indicador</th>${["Real","Real","Previsto"].map(x=>`<th class="in">Plan</th><th>${x}</th><th>Contra plan</th>`).join("")}</tr></thead>
+   <tbody>${L.map(x=>`<tr><td>${x[0]}</td>${P.map((p,i)=>x[0]==="Llamadas recibidas"&&i===2?`<td class="in">${ge.format(p.previstas||0)}</td><td>–</td><td>–</td>`:seg(x[0]==="Llamadas recibidas"?p.previstas:x[1](p),x[1](R[i]),x[2],x[3])).join("")}</tr>`).join("")}</tbody></table></div></div>
+   <div class="grid two" style="margin-top:16px"><div class="card"><h3>Ingreso acumulado del mes</h3><div id="c1"></div></div><div class="card"><h3>Ingreso de cada día</h3><div id="c2"></div></div></div>
+   <div class="grid two" style="margin-top:16px"><div class="card"><h3>Por qué va así</h3>${a.length?`<p>Lo que resta:</p><ul class="lista">${a.map(y=>`<li>${y[1]}</li>`).join("")}</ul>`:""}${b.length?`<p>Lo que ayuda:</p><ul class="lista">${b.map(y=>`<li>${y[1]}</li>`).join("")}</ul>`:""}${a.length+b.length?"":"<p>Todo está cerca del plan.</p>"}</div>
+   <div class="card"><h3>Datos a revisar</h3>${k.avisos.length?`<ul class="lista">${k.avisos.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:"<p>Sin avisos.</p>"}</div></div>${controlDias(k,inb)}${k.excel?`<p class="pie">Respaldo: <a class="btn" href="${esc(k.excel)}">Excel del control</a></p>`:""}`;
+  acumulado(document.getElementById("c1"),[k]);porDia(document.getElementById("c2"),k)}
+
+/* ---------- objetivos del trimestre: activaciones contra objetivo, las ventas van aparte ---------- */
+const g1=new Intl.NumberFormat("es-ES",{minimumFractionDigits:1,maximumFractionDigits:1,useGrouping:"always"});
+const NP={SWE:"Luz (SWE)",SWG:"Gas (SWG)",SVA:"Servicios (SVA)",CUIDA:"Cuida",ENERGIA:"Energía (luz y gas)"},conObj=()=>ORDEN.filter(c=>window.OBJETIVOS[CLAVE[c]]),objDe=c=>window.OBJETIVOS[CLAVE[c]];
+const marca=r=>{if(r==null||!isFinite(r))return "–";const e=r>=.9995?["bien","▲"]:r>=.9?["ojo","●"]:["mal","▼"];return `<span class="est ${e[0]}"><span aria-hidden="true">${e[1]}</span>${p0(r)}</span>`};
+const ob=v=>v==null?"–":(Math.abs(v-Math.round(v))<.005?ge:g1).format(v);
+const sinEmpezar=o=>o.hoy<o.ini,hayAct=o=>Object.values(o.total).some(t=>t.hay);
+const bannerEj=os=>os.some(o=>o.ejemplo)?`<div class="nota"><b>EJEMPLO.</b> ${esc(os.find(o=>o.ejemplo).ejemplo)}</div>`:"";
+function selloObj(o){const h=[...new Set(Object.values(o.act_hasta).filter(Boolean))].sort();
+  return `<div class="sellos"><span class="sello">${esc(o.trimestre)} <i>del ${dm(o.ini)} al ${dm(o.fin)}</i></span><span class="sello">${h.length&&h[h.length-1]>=o.ini?`Activaciones hasta el ${h.map(dm).join(" y el ")}`:sinEmpezar(o)?`Empieza el ${dm(o.ini)}`:"Activaciones pendientes"} <i>actualizado ${corto(o.generado)}</i></span></div>`}
+function notaPend(o){if(sinEmpezar(o))return "";const f=o.productos.filter(p=>o.semanas.some(s=>s.estado[p]==="pendiente"));
+  return f.length?`<div class="nota">Activaciones pendientes de ${f.map(p=>NP[p]).join(", ")}: guarda el funnel en <b>Objetivos\\Activaciones</b> y usa la opción O del Bot de Descargas. Las ventas no se cuentan como activaciones.</div>`:""}
+/* ventas brutas por dia: lo que pide la semana en curso (o la primera) contra lo que se vende ahora */
+function semanaRef(o){return o.semanas.find(s=>s.fin>=o.hoy)||o.semanas[o.semanas.length-1]}
+function ventaDia(o){const s=semanaRef(o),r=o.ritmo;return Object.keys(s.necesarias).map(k=>({k,nec:s.necesarias[k]/s.ds,va:r?r.dia[k]:null}))}
+function graficoObj(cont,o,p){dibujar(cont,()=>graficoObj_(cont,o,p))}
+function graficoObj_(cont,o,p){const D=o.semanas,W=anchoDe(cont),H=210,m={t:14,r:8,b:26,l:44},w=W-m.l-m.r,h=H-m.t-m.b,tk=nice(Math.max(1,...D.map(s=>Math.max(s.obj[p],s.act[p]||0)))),top=tk[tk.length-1],bw=w/D.length,Y=v=>m.t+h-v/top*h;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${NP[p]}: activaciones y objetivo de cada semana; los valores están en la tabla">${DEF}`;
+  tk.forEach(t=>s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${ge.format(t)}</text>`);
+  D.forEach((r,i)=>{const x=m.l+i*bw+5,a=bw-10,v=r.act[p],q=Math.min(4,a/2);
+    if(v>0){const y=Y(v),z=Math.min(q,m.t+h-y);s+=`<path d="M${x},${m.t+h}V${y+z}Q${x},${y} ${x+z},${y}H${x+a-z}Q${x+a},${y} ${x+a},${y+z}V${m.t+h}Z" class="ba" fill="url(#deg-barra)"${r.estado[p]==="parcial"?' opacity=".55"':""}/>`}
+    s+=`<line x1="${x-3}" x2="${x+a+3}" y1="${Y(r.obj[p])}" y2="${Y(r.obj[p])}" stroke="var(--surface-1)" stroke-width="5"/><line x1="${x-3}" x2="${x+a+3}" y1="${Y(r.obj[p])}" y2="${Y(r.obj[p])}" stroke="var(--plan)" stroke-width="2.5"/><rect x="${m.l+i*bw}" y="${m.t}" width="${bw}" height="${h}" fill="transparent" data-i="${i}"/><text x="${x+a/2}" y="${H-8}" text-anchor="middle">${i%cada(D.length,w)?"":dm(r.ini)}</text>`});
+  pinta2(cont,s,D,r=>`<b>${dm(r.ini)} a ${dm(r.fin)}</b><br>Activadas ${r.act[p]==null?r.estado[p]:ob(r.act[p])}${r.estado[p]==="parcial"?" (en curso)":""}<br>Objetivo ${ob(r.obj[p])}${r.act[p]!=null?`<br>Cumplimiento ${p0(raz(r.act[p],r.obj[p]))}`:""}`);
+  const l=cont.querySelectorAll(".ley span");l[0].lastChild.textContent="Activadas";l[1].lastChild.textContent="Objetivo"}
+function tablaDia(o){const v=ventaDia(o),s=semanaRef(o);
+  return `<div class="card gap"><h3>Ventas por día que hacen falta</h3><p class="sub">Semana del ${dm(s.ini)} al ${dm(s.fin)}, ${ob(s.ds)} días hábiles. Sale de tu Excel: objetivo ÷ 0,8, porque no todo lo vendido se activa. ${o.ritmo?`"Ahora" es la media por día hábil del ${dm(o.ritmo.desde)} al ${dm(o.ritmo.hasta)}.`:""}</p>
+  <div class="tabla"><table class="ctl"><thead><tr><th>Producto</th><th>Hacen falta</th><th>Ahora se venden</th><th>Ritmo</th></tr></thead><tbody>${v.map(x=>`<tr><td>${NP[x.k]}</td><td>${n1.format(x.nec)}</td><td>${f(x.va,n1)}</td><td>${marca(x.va==null?null:raz(x.va,x.nec))}</td></tr>`).join("")}</tbody></table></div></div>`}
+function objetivosCampana(cont,c){const o=objDe(c);if(!o){cont.innerHTML='<div class="card vacio">Todavía no hay objetivos de esta campaña. Guarda tu Excel de objetivos en la carpeta Objetivos y usa la opción 7 del Bot de Descargas.</div>';return}
+  const P=o.productos,EE={parcial:"en curso",pendiente:"pendiente",futura:"","a mano":"a mano",cerrada:""},vk=Object.keys(o.semanas[0].necesarias);
+  const cel=(s,p)=>`<td class="in">${ob(s.obj[p])}</td><td>${s.act[p]==null?(s.estado[p]==="pendiente"?'<span class="aviso">pendiente</span>':""):ob(s.act[p])}</td><td>${s.act[p]==null?"":s.estado[p]==="parcial"?'<span class="sub">en curso</span>':marca(raz(s.act[p],s.obj[p]))}</td>`;
+  cont.innerHTML=`${bannerEj([o])}${selloObj(o)}${notaPend(o)}${o.avisos.filter(a=>!/^activaciones pendientes/.test(a)).map(a=>`<div class="nota">${esc(a)}</div>`).join("")}
+   <div class="grid cards anch">${P.map(p=>{const t=o.total[p],r=raz(t.act_fecha,t.obj_fecha);return `<div class="card"><h2>${NP[p]}</h2>${t.semanas?`<div class="tile"><div class="v">${p0(r)}</div><div class="s">del objetivo en ${t.semanas===1?"la semana cerrada":`las ${t.semanas} semanas cerradas`}: ${ob(t.act_fecha)} de ${ob(t.obj_fecha)}</div></div>`:`<div class="tile"><div class="v">${ob(t.obj)}</div><div class="s">objetivo del trimestre${sinEmpezar(o)?"":", sin semanas cerradas"}</div></div>`}
+     ${t.hay?`<p><span class="medidor"><i style="width:${Math.min(100,(raz(t.act,t.obj)||0)*100)}%"></i></span>${ob(t.act)} de ${ob(t.obj)} del trimestre (${p0(raz(t.act,t.obj))})${t.baja?`<br><span class="sub">${ob(t.act-t.baja)} siguen activas y ${ob(t.baja)} ya son baja</span>`:""}</p>`:""}
+     ${t.quedan&&t.semanas?`<p>${t.por_semana?`Para llegar: <b>${ob(Math.ceil(t.por_semana))} por semana</b> en las ${t.quedan} que quedan.`:"Objetivo del trimestre ya alcanzado."}</p>`:""}</div>`}).join("")}</div>
+   ${tablaDia(o)}
+   <div class="grid two gap">${P.map((p,i)=>`<div class="card"><h3>${NP[p]} por semana</h3><div id="o${i}"></div></div>`).join("")}</div>
+   <div class="card gap"><h3>Semana a semana</h3><div class="tabla larga"><table class="ctl"><thead><tr><th></th>${P.map(p=>`<th class="gr" colspan="3">${NP[p]}</th>`).join("")}<th class="gr" colspan="${vk.length}">Ventas (no son activaciones)</th></tr>
+    <tr><th>Semana</th>${P.map(()=>'<th class="in">Objetivo</th><th>Activadas</th><th>Cumpl.</th>').join("")}${vk.map((k,i)=>`<th${i?"":' class="in"'}>${k==="ENERGIA"?"Energía":k==="CUIDA"?"Cuida":k}</th>`).join("")}</tr></thead>
+    <tbody>${o.semanas.map(s=>`<tr><td class="nw">${s.n} · ${dm(s.ini)} a ${dm(s.fin)}</td>${P.map(p=>cel(s,p)).join("")}${vk.map((k,i)=>`<td${i?"":' class="in"'}>${s.ventas?ob(s.ventas[k]||0):""}</td>`).join("")}</tr>`).join("")}
+    <tr class="tot"><td>Trimestre</td>${P.map(p=>{const t=o.total[p];return `<td class="in">${ob(t.obj)}</td><td>${t.hay?ob(t.act):""}</td><td>${t.hay?p0(raz(t.act,t.obj)):""}</td>`}).join("")}${vk.map((k,i)=>`<td${i?"":' class="in"'}></td>`).join("")}</tr></tbody></table></div></div>
+   <div class="card gap"><h3>Por mes</h3><p class="sub">Cada semana cuenta en el mes en que empieza.</p><div class="tabla"><table class="ctl"><thead><tr><th></th>${P.map(p=>`<th class="gr" colspan="3">${NP[p]}</th>`).join("")}</tr><tr><th>Mes</th>${P.map(()=>'<th class="in">Objetivo</th><th>Activadas</th><th>Cumpl.</th>').join("")}</tr></thead>
+    <tbody>${o.meses.map(m=>`<tr><td>${MES.find(x=>x.startsWith(m.mes))} (${m.semanas} semanas)</td>${P.map(p=>{const t=m.prod[p];return `<td class="in">${ob(t.obj)}</td><td>${t.hay?ob(t.act):""}</td><td>${!t.hay?"":t.quedan?'<span class="sub">en curso</span>':marca(raz(t.act,t.obj))}</td>`}).join("")}</tr>`).join("")}</tbody></table></div></div>
+   <p class="pie">Una activación cuenta en la semana de su fecha de activación, aunque luego se dé de baja. ▲ 100 % o más · ● de 90 a 99 % · ▼ menos de 90 %.${o.excel?` Respaldo: <a class="btn" href="${esc(o.excel)}">Tu Excel relleno</a>`:""}</p>`;
+  P.forEach((p,i)=>graficoObj(document.getElementById("o"+i),o,p))}
+function objetivosTodos(){const m=document.getElementById("main"),cs=conObj(),faltan=ORDEN.filter(c=>!objDe(c)).map(c=>NOMBRES[c]);
+  if(!cs.length){m.innerHTML='<div class="card vacio">Todavía no hay objetivos. Guarda tu Excel de objetivos en la carpeta Objetivos y usa la opción 7 del Bot de Descargas.</div>';return}
+  const os=cs.map(objDe),o0=os[0],fil=cs.flatMap(c=>{const o=objDe(c),vd=Object.fromEntries(ventaDia(o).map(x=>[x.k,x]));let ene=false;
+    return o.productos.map((p,i)=>{const t=o.total[p],k=vd[p]?p:"ENERGIA",x=vd[k],ver=k!=="ENERGIA"||!ene,n=k==="ENERGIA"?2:1;if(k==="ENERGIA")ene=true;
+     return `<tr data-c="${c}">${i?"":`<td rowspan="${o.productos.length}" style="vertical-align:top"><b>${NOMBRES[c]}</b></td>`}<td class="izq">${NP[p]}</td><td class="in">${ob(t.obj)}</td><td>${t.hay?ob(t.act):sinEmpezar(o)?"":'<span class="aviso">pendiente</span>'}</td><td>${t.hay?p0(raz(t.act,t.obj)):""}</td><td class="in">${t.semanas?ob(t.obj_fecha):""}</td><td>${t.semanas?ob(t.act_fecha):""}</td><td>${t.semanas?marca(raz(t.act_fecha,t.obj_fecha)):""}</td>${ver?`<td class="in" rowspan="${n}">${n1.format(x.nec)}</td><td rowspan="${n}">${f(x.va,n1)}</td><td rowspan="${n}">${marca(x.va==null?null:raz(x.va,x.nec))}</td>`:""}</tr>`})});
+  m.innerHTML=`${bannerEj(os)}<h2 class="tit">Objetivos del ${esc(o0.trimestre)}</h2>${selloObj(o0)}${sinEmpezar(o0)?`<p class="titular" style="margin-bottom:14px;max-width:none">El trimestre empieza el ${dm(o0.ini)}. Lo que ya se puede mirar es si el ritmo de ventas de ahora alcanza.</p>`:""}
+   ${!sinEmpezar(o0)&&os.some(o=>notaPend(o))?`<div class="nota">Faltan activaciones de ${cs.filter(c=>notaPend(objDe(c))).map(c=>NOMBRES[c]).join(", ")}: guarda el funnel en <b>Objetivos\\Activaciones</b> y usa la opción O del Bot de Descargas.</div>`:""}
+   ${faltan.length?`<div class="nota">Sin objetivos cargados: ${faltan.join(", ")}.</div>`:""}
+   <div class="card"><div class="tabla larga"><table class="ctl"><thead><tr><th colspan="2"></th><th class="gr" colspan="3">Trimestre</th><th class="gr" colspan="3">Semanas cerradas</th><th class="gr" colspan="3">Ventas por día</th></tr>
+   <tr><th>Campaña</th><th class="izq">Producto</th><th class="in">Objetivo</th><th>Activadas</th><th>Llevas</th><th class="in">Objetivo</th><th>Activadas</th><th>Cumpl.</th><th class="in">Hacen falta</th><th>Ahora</th><th>Ritmo</th></tr></thead><tbody>${fil.join("")}</tbody></table></div></div>
+   <p class="pie">El objetivo se mide con activaciones del funnel. Las ventas por día van aparte: las que hacen falta son el objetivo de la semana ÷ 0,8 ÷ días hábiles, como en tu Excel. Pulsa una campaña para ver cada semana.</p>`;
+  m.querySelectorAll("tr[data-c]").forEach(e=>e.onclick=()=>ir(e.dataset.c+"/obj"))}
+
+/* ---------- arranque ---------- */
+let donde="",SECCIONES=[],finEntra=0;
+/* menu lateral y barra inferior: salen de la misma lista. [vista, nombre, icono, color, grupo, numero gris, que cuenta, aviso rojo] */
+function menu(hay){const el=i=>document.getElementById(i),avisos=camps.filter(estDe).reduce((a,c)=>{const e=estDe(c);return a+e.falta.length+e.fallos.length},0),sinCorte=camps.filter(c=>CORTE.fallo(c)).length;
+  SECCIONES=[["_e",hay?"Resumen ejecutivo":"Resumen","resumen","res",0],["_h","Hoy por hora","reloj","hoy",0,0,"",sinCorte],
+   ["_o","Objetivos","objetivos","obj",0],
+   ...camps.map(c=>{const n=window.PANEL[c]?window.PANEL[c].alertas.length:0;return [c,NOMBRES[c],CLAVE[c],CLAVE[c],1,n,"alertas del mes",0]}),["_d","Descargas y cuadre","datos","dat",2,avisos,"avisos de descargas",avisos]];
+  el("nav").innerHTML=SECCIONES.map((x,i)=>`${i&&x[4]!==SECCIONES[i-1][4]?"<hr>":""}<button role="tab" data-c="${x[0]}">${ico(x[2])}<span>${esc(x[1])}</span>${x[5]?`<i class="cu" title="${x[5]} ${x[6]}">${x[5]}</i>`:""}</button>`).join("");
+  const cor=camps.filter(corteDe).map(corteDe).sort((a,b)=>a.dia+a.momento<b.dia+b.momento?1:-1)[0];
+  el("dock").innerHTML=SECCIONES.map((x,i)=>`${i&&x[4]!==SECCIONES[i-1][4]?'<span class="sep"></span>':""}<button data-c="${x[0]}" class="c-${x[3]}" title="${esc(x[1])}" aria-label="${esc(x[1])}">${ico(x[2])}${x[7]?`<i class="cu">${x[7]}</i>`:""}</button>`).join("")
+   +(cor?`<span class="sep"></span><button class="ult" data-c="_h"><i>${ico("reloj")}</i><span><b>Último corte: ${cor.cierre?"cierre":cor.corte}</b><small>${dm(cor.dia)} · hora Perú</small></span></button>`:"");
+  document.querySelectorAll("nav button,#dock button").forEach(b=>b.onclick=()=>ir(b.dataset.c));
+  const quieto=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const pon=t=>{document.documentElement.dataset.tema=t;const x=t==="dia"?"Pasar a modo noche":"Pasar a modo día",b=el("tema");b.innerHTML=ico(t==="dia"?"luna":"sol");b.title=x;b.setAttribute("aria-label",x)};
+  pon(document.documentElement.dataset.tema);
+  el("tema").onclick=()=>{const t=document.documentElement.dataset.tema==="dia"?"noche":"dia";if(document.startViewTransition&&!quieto){const r=el("tema").getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+      document.startViewTransition(()=>pon(t)).ready.then(()=>document.documentElement.animate({clipPath:[`circle(0 at ${x}px ${y}px)`,`circle(${R}px at ${x}px ${y}px)`]},{duration:480,easing:"ease-in-out",pseudoElement:"::view-transition-new(root)"})).catch(()=>{})}else pon(t);try{localStorage.setItem("tema",t)}catch{}};
+  el("logo").innerHTML=ico("resumen");el("abre").innerHTML=ico("menu");el("imprime").innerHTML=ico("imprimir");el("imprime").onclick=()=>print();
+  const abre=s=>{document.body.classList.toggle("con-menu",s);el("abre").setAttribute("aria-expanded",s)};
+  el("abre").onclick=()=>{abre(true);el("nav").querySelector("[aria-selected=true]")?.focus()};el("velo").onclick=()=>abre(false);
+  addEventListener("keydown",e=>{if(e.key==="Escape")abre(false)})}
+let espera=0,anchoAntes=innerWidth;addEventListener("resize",()=>{if(innerWidth===anchoAntes)return;anchoAntes=innerWidth;clearTimeout(espera);espera=setTimeout(redibujar,120)});
+addEventListener("beforeprint",()=>{papel=810;redibujar()});addEventListener("afterprint",()=>{papel=0;redibujar()});
+function ir(x,quieto){const [c,v]=x.split("/");donde=x;document.querySelectorAll("nav button,#dock button[data-c]").forEach(b=>b.setAttribute("aria-selected",b.dataset.c===c));document.body.classList.remove("con-menu");
+  document.getElementById("titulo").textContent=NOMBRES[c]||(SECCIONES.find(x=>x[0]===c)||[])[1]||"Panel Naturgy";
+  if(c==="_e")camps.some(ctl)?ejecutivo():resumen();else if(c==="_h")hoyPorHora();else if(c==="_o")objetivosTodos();else if(c==="_d")descargas(document.getElementById("main"),camps);else{campana(c,v||vista);donde=c+"/"+vista}
+  if(!window.WEB)history.replaceState(null,"",donde==="_e"?location.pathname+location.search:"#"+donde);if(!quieto){scrollTo(0,0);const m=document.getElementById("main");m.classList.remove("entra");void m.offsetWidth;m.classList.add("entra");clearTimeout(finEntra);finEntra=setTimeout(()=>m.classList.remove("entra"),900)}}
+const leer=u=>new Promise(ok=>{const s=document.createElement("script");s.src=u;s.onload=s.onerror=()=>{s.remove();ok()};document.head.append(s)});
+function arrancar(){const hay=camps.some(ctl);
+  menu(hay);
+  document.getElementById("sub").textContent=hay?"Datos sin clientes · uso interno, con importes":"Datos sin clientes ni importes";
+  const h=location.hash.slice(1),a=window.ABRIR||{},pedida=Date.now()-a.cuando<120000?a.vista:"";
+  ir(["_h","_o","_d"].includes(h)||camps.includes(h.split("/")[0])?h:pedida||"_e")}
+/* cada minuto mira si hay un corte nuevo (lo pinta) o si termino otra vuelta de descargas (recarga) */
+const foto=()=>JSON.stringify([window.CORTES,window.CORTE_ESTADO]);
+if(!window.WEB)setInterval(async()=>{const antes=foto(),mes=(window.ESTADO||{}).generado,q="?"+Date.now();
+  await Promise.all([...Object.values(CLAVE).map(k=>leer(`datos/corte_${k}.js${q}`)),leer("datos/corte_estado.js"+q),leer("datos/estado.js"+q)]);
+  if((window.ESTADO||{}).generado!==mes)return location.reload();
+  if(foto()!==antes&&(donde==="_e"||donde==="_h"||donde.endsWith("/hoy"))){const ab=document.querySelector(".corte details")?.open;ir(donde,true);if(ab)document.querySelector(".corte details").open=true}},60000);
+/* en la web no hay archivos que releer: pregunta al servidor si llegaron datos nuevos y repinta la misma vista */
+if(window.WEB)setInterval(()=>{if(document.hidden)return;google.script.run.withFailureHandler(()=>{}).withSuccessHandler(n=>{if(!n)return;
+  const d=JSON.parse(n.datos);window.WEB.sello=n.sello;for(const v of ["PANEL","CUADRE","CORTES","OBJETIVOS","CORTE_ESTADO","CONTROL","CONSUNTIVA"])window[v]=d[v]||{};window.ESTADO=d.ESTADO;
+  situar();menu(camps.some(ctl));const ab=document.querySelector(".corte details")?.open;ir(camps.includes(donde.split("/")[0])||donde[0]==="_"?donde:"_e",true);
+  const de=document.querySelector(".corte details");if(ab&&de)de.open=true}).novedades(window.WEB.sello)},120000);
+const cargas=window.RUTA_CONTROL&&location.protocol==="file:"?[...Object.values(CLAVE),...Object.values(CLAVE).map(k=>"CONSUNTIVA_"+k)].map(k=>leer(window.RUTA_CONTROL+k+".js")):[];
+Promise.all(cargas).then(arrancar);
+</script>
+</body>
+</html>
