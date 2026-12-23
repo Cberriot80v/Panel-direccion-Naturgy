@@ -2,25 +2,23 @@
  * PANEL NATURGY EN APPS SCRIPT
  * ============================
  *   Diseño  GitHub (apps-script/panel.html) --> este script lo recoge solo --> pagina web de Google
- *   Datos   Bot de Descargas (tu PC) --> doPost con clave --> esta hoja de calculo (privada)
+ *   Datos   Bot de Descargas (tu PC) --> doPost con clave --> se guardan comprimidos dentro de este script
  *
  * Al cambiar panel.html en GitHub, la web cambia sola en unos 10 minutos: no hay que volver a implementar.
- * Aqui no hay claves ni datos: las claves se guardan en las Propiedades del script.
  *
- * Se instala una vez: ver LEEME.md. Hay DOS implementaciones del mismo script:
- *   BUZON  acceso "Cualquier usuario". Solo sirve para que el bot entregue datos, y exige la clave.
- *   PANEL  acceso "Solo yo". Es el enlace que se abre en el navegador.
+ * Lo instala la opcion W del Bot de Descargas, que copia este codigo con su clave ya puesta. Hay DOS
+ * implementaciones del mismo script:
+ *   Buzon  acceso "Cualquier usuario". Solo sirve para que el bot entregue datos, y exige la clave.
+ *   Panel  acceso "Solo yo". Es el enlace que se abre en el navegador.
  * Aunque alguien consiga el enlace del buzon, no ve nada: el panel solo se entrega al dueño del script
  * o a las cuentas de la propiedad AUTORIZADOS, y los importes (control y consuntiva) solo al dueño.
- *
- * @OnlyCurrentDoc
  */
+const CLAVE_BOT = 'LA_PONE_EL_BOT';  // en GitHub se queda asi: la clave de verdad nunca se sube
 const REPO = 'cberriot80v/panel-direccion-naturgy';
 const RAMA = 'main';
 const ARCHIVO_PANEL = 'apps-script/panel.html';
 const MIN_CACHE = 5;                 // cada cuantos minutos se mira si hay un panel nuevo en GitHub
-const HOJA = 'DATOS_PANEL';
-const TROZO = 45000;                 // una celda admite 50.000 caracteres
+const TROZO = 8000;                  // cada propiedad del script admite 9 KB, y todas juntas 500 KB
 
 // Lo unico que se acepta: archivo --> [variable del panel, clave, solo para el dueño (lleva importes)]
 const CAMPANAS = { IN_COR: 'Naturgy_In_Cor', EMISION_COR: 'Naturgy_Emision_Cor', YA_CLIENTE: 'Naturgy_Ya_Cliente', IN_VTR: 'Naturgy_In_VTR' };
@@ -37,32 +35,14 @@ const ARCHIVOS = (() => {
   return a;
 })();
 
-/* ======================================================= INSTALACION */
-/** Ejecutala UNA vez desde el editor: concede los permisos y crea la clave del bot. */
-function configurar() {
-  const p = PropertiesService.getScriptProperties();
-  if (!p.getProperty('CLAVE_BOT')) p.setProperty('CLAVE_BOT', (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''));
-  hoja_();
-  Session.getActiveUser().getEmail();
-  let panel = 'OK, leido de GitHub';
-  try { bajarPanel_(); } catch (e) { panel = 'todavia no: ' + e.message; }
-  Logger.log('Diseño del panel: ' + panel + '\n\nCLAVE DEL BOT (copiala entera):\n' + p.getProperty('CLAVE_BOT'));
-}
-
-/** Si la clave se filtra: ejecuta esta funcion y pon la nueva en el bot (opcion W). */
-function cambiarClave() {
-  PropertiesService.getScriptProperties().deleteProperty('CLAVE_BOT');
-  configurar();
-}
-
 /* ======================================================= BUZON: el bot entrega datos */
 function doPost(e) {
   try {
-    const b = JSON.parse(e.postData.contents), clave = PropertiesService.getScriptProperties().getProperty('CLAVE_BOT');
-    if (!clave || typeof b.clave !== 'string' || !iguales_(b.clave, clave)) return json_({ ok: false, error: 'clave' });
+    const b = JSON.parse(e.postData.contents);
+    if (CLAVE_BOT.length < 32 || typeof b.clave !== 'string' || !iguales_(b.clave, CLAVE_BOT)) return json_({ ok: false, error: 'clave' });
     if (b.accion === 'probar') return json_({ ok: true, app: 'panel-naturgy', archivos: sellos_(true) });
     if (b.accion === 'quitar_importes') return json_(conCerrojo_(() => {
-      escribir_(filas_().filter(f => !(ARCHIVOS[f[0]] && ARCHIVOS[f[0]][2])));
+      borrar_(Object.keys(ARCHIVOS).filter(n => ARCHIVOS[n][2]));
       return { ok: true };
     }));
     if (b.accion !== 'datos') return json_({ ok: false, error: 'accion desconocida' });
@@ -78,8 +58,7 @@ function guardar_(archivos) {
   if (malos.length) throw new Error('archivo no admitido: ' + malos.join(', '));
   const nuevas = nombres.map(n => fila_(n, String(archivos[n].sello), JSON.stringify(archivos[n].datos)));
   return conCerrojo_(() => {
-    const quedan = filas_().filter(f => nombres.indexOf(f[0]) < 0);
-    escribir_(quedan.concat(nuevas));
+    escribir_(nuevas);
     return { ok: true, guardados: nombres.length };
   });
 }
@@ -133,44 +112,46 @@ function bajarPanel_() {
   if (g.length < 95000) CacheService.getScriptCache().put('panel', g, MIN_CACHE * 60);
   conCerrojo_(() => {
     const f = filas_(), v = f.find(x => x[0] === '_panel');
-    if (!v || v[1] !== sello) escribir_(f.filter(x => x[0] !== '_panel').concat([['_panel', sello, g]]));
+    if (!v || v[1] !== sello) escribir_([['_panel', sello, g]]);
   });
   return t;
 }
 
-/* ======================================================= LA HOJA: [nombre, sello, contenido comprimido en trozos...] */
-function hoja_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  if (!ss) throw new Error('Este script tiene que crearse desde una hoja de calculo: Extensiones > Apps Script');
-  return ss.getSheetByName(HOJA) || ss.insertSheet(HOJA);
-}
-
+/* ======================================================= LO GUARDADO: filas [nombre, sello, contenido comprimido] */
+// Cada fila va en propiedades  d|nombre|0, d|nombre|1...  La primera empieza por "sello|trozos|".
 function filas_() {
-  const h = hoja_();
-  if (!h.getLastRow()) return [];
-  return h.getRange(1, 1, h.getLastRow(), h.getLastColumn()).getValues()
-    .filter(f => f[0]).map(f => [String(f[0]), String(f[1]), f.slice(2).join('')]);
+  const p = PropertiesService.getScriptProperties().getProperties();
+  return Object.keys(p).filter(k => /^d\|.+\|0$/.test(k)).map(k => {
+    const nombre = k.slice(2, -2), m = /^([^|]*)\|(\d+)\|/.exec(p[k]);
+    let t = p[k].slice(m[0].length);
+    for (let i = 1; i < Number(m[2]); i++) t += p['d|' + nombre + '|' + i];
+    return [nombre, m[1], t];
+  });
 }
 
+function borrar_(nombres) {
+  const s = PropertiesService.getScriptProperties();
+  s.getKeys().filter(k => k.indexOf('d|') === 0 && nombres.indexOf(k.slice(2, k.lastIndexOf('|'))) >= 0).forEach(k => s.deleteProperty(k));
+}
+
+/** Escribe esas filas; las demas no se tocan. */
 function escribir_(filas) {
-  const h = hoja_(), partes = filas.map(f => [f[0], f[1]].concat(f[2].match(new RegExp('.{1,' + TROZO + '}', 'g')) || ['']));
-  const ancho = Math.max.apply(null, [2].concat(partes.map(p => p.length))), antes = h.getLastRow();
-  if (h.getMaxColumns() < ancho) h.insertColumnsAfter(h.getMaxColumns(), ancho - h.getMaxColumns());
-  if (h.getMaxRows() < partes.length) h.insertRowsAfter(h.getMaxRows(), partes.length - h.getMaxRows());
-  if (antes) h.getRange(1, 1, antes, h.getLastColumn()).clearContent();
-  if (!partes.length) return;
-  h.getRange(1, 1, partes.length, ancho).setNumberFormat('@').setValues(partes.map(p => p.concat(Array(ancho - p.length).fill(''))));
-  SpreadsheetApp.flush();
+  const s = PropertiesService.getScriptProperties(), nuevo = {};
+  filas.forEach(f => {
+    const partes = f[2].match(new RegExp('.{1,' + TROZO + '}', 'g')) || [''];
+    partes.forEach((x, i) => { nuevo['d|' + f[0] + '|' + i] = (i ? '' : f[1] + '|' + partes.length + '|') + x; });
+  });
+  s.setProperties(nuevo);
+  const nombres = filas.map(f => f[0]);          // trozos que sobran de una version mas larga
+  s.getKeys().filter(k => k.indexOf('d|') === 0 && nombres.indexOf(k.slice(2, k.lastIndexOf('|'))) >= 0 && !(k in nuevo)).forEach(k => s.deleteProperty(k));
 }
 
 function fila_(nombre, sello, json) { return [nombre, sello, cerrar_(json)]; }
 
 function sellos_(dueno) {
-  return conCerrojo_(() => {
-    const h = hoja_(), s = {};
-    if (h.getLastRow()) h.getRange(1, 1, h.getLastRow(), 2).getValues().forEach(f => { if (ARCHIVOS[f[0]] && (dueno || !ARCHIVOS[f[0]][2])) s[f[0]] = String(f[1]); });
-    return s;
-  });
+  const s = {};
+  conCerrojo_(filas_).forEach(f => { if (ARCHIVOS[f[0]] && (dueno || !ARCHIVOS[f[0]][2])) s[f[0]] = f[1]; });
+  return s;
 }
 
 function selloTotal_(s) { return huella_(JSON.stringify(Object.keys(s).sort().map(k => [k, s[k]]))); }
