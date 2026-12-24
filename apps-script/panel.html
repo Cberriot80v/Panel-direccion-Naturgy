@@ -363,17 +363,7 @@ function fallo(c){const e=window.CORTE_ESTADO[CLAVE[c]],d=corteDe(c);if(!e||!/^F
   return `<div class="nota">${NOMBRES[c]}: el corte de las ${esc(e.corte)} del ${dm(e.cuando)} ${/^SIN/.test(e.resultado)?"salió sin actividad":`no salió (${esc(e.resultado.replace(/^FALLO:? ?/,""))})`}.${d?" Abajo está el anterior.":""}</div>`}
 function motivo(c){const e=window.CORTE_ESTADO[CLAVE[c]];return !e?"Todavía no se ha hecho":/^SIN/.test(e.resultado)?`Sin actividad a las ${esc(e.corte)}`:/^FALLO/.test(e.resultado)?"No salió: "+esc(e.resultado.replace(/^FALLO:? ?/,"")):"Todavía no se ha hecho"}
 function tarjeta(c,sel){const d=corteDe(c);if(!d)return `<button data-corte="${c}" ${sel===undefined?"":`aria-pressed="${c===sel}"`}><b>${NOMBRES[c]}</b><br><span class="g">Sin corte</span><br><span class="sub">${motivo(c)}</span></button>`;const k=d.k,r=k.plan_hora?k.ventas/k.plan_hora:null;
-  return `<button data-corte="${c}" ${sel===undefined?"":`aria-pressed="${c===sel}"`}><b>${NOMBRES[c]}</b><br><span class="g">${n(k.ventas)}</span> ventas<br>${r!=null?est(niv(r),p(r)+(d.cierre?" del plan":" del plan a esta hora")):'<span class="sub">sin plan</span>'}<br><span class="sub">${d.dia===hoyPeru()?"Hoy":"Último dato: "+dm(d.dia)} · ${d.cierre?"cierre":"corte "+d.corte}</span></button>`}
-function kpis(d){const k=d.k,c=d.cierre,cas=[],r=k.plan_hora?k.ventas/k.plan_hora:null,kp=(l,v,s)=>cas.push(`<div><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s||""}</div></div>`);
-  const gr=k.grupos.length>1?k.grupos.map(g=>`${esc(g.nombre)} ${n(g.ventas)}`).join(" · ")+"<br>":"";
-  kp("Ventas",n(k.ventas),gr+(r!=null?`${est(niv(r),p(r))} de ${n(k.plan_hora)} previstas ${c?"":"a esta hora"}`:""));
-  if(!c&&k.proy!=null)kp("Cierre previsto","~"+n(k.proy),(k.plan?`plan del día ${n(k.plan)}`:"ventas")+(k.proy_fiable?"":"<br>orientativo: aún hay pocas ventas"));
-  if(d.inbound){kp("Llamadas recibidas",n(k.rec),k.previstas_hora?`previstas ${n(k.previstas_hora)} ${c?"":"a esta hora"}`:"");
-    kp("NDA",p(k.nda,1),k.nda!=null?est(k.nda>=.95?"bien":k.nda>=.9?"ojo":"mal","meta 95 %")+` · ${n(k.rec-k.ate)} sin atender`:"")}
-  else kp("Llamadas realizadas",n(k.ate),k.conv!=null?`${p(k.conv,1)} acaban en venta`:"");
-  kp("Horas conectadas",n(k.horas,1),`${n(k.asesores)} asesores`+(k.plan_horas?` · plan del día ${n(k.plan_horas)}`:""));
-  kp("SPH",n(k.sph,2),k.sph_dias?`media reciente ${n(k.sph_dias,2)}`:"ventas por hora");
-  return `<div class="kp">${cas.join("")}</div>`}
+  return `<button data-corte="${c}" ${sel===undefined?"":`aria-pressed="${c===sel}"`}><b>${NOMBRES[c]}</b><br><span class="g">${n(k.ventas)}</span> ventas<br>${k.red!=null?`Redención ${p(k.red,1)} · ${esc(k.nombre_b)} ${p(k.red_b,1)}<br>`:k.efec!=null?`SPH ${n(k.sph,2)} · Efectividad ${p(k.efec,2)}<br>`:""}${r!=null?est(niv(r),p(r)+(d.cierre?" del plan":" del plan a esta hora")):'<span class="sub">sin plan</span>'}<br><span class="sub">${d.dia===hoyPeru()?"Hoy":"Último dato: "+dm(d.dia)} · ${d.cierre?"cierre":"corte "+d.corte}</span></button>`}
 function grafico(d,W){const H=d.horas,A=220,izq=34,base=A-24,top=12;if(!H.length)return "";
   const ref=H.some(x=>x.plan!=null)?"plan":H.some(x=>x.media!=null)?"media":null,max=Math.max(1,...H.map(x=>Math.max(x.ventas||0,ref?x[ref]||0:0)));
   const paso=[1,2,5,10,20,25,50,100,200].find(s=>max/s<=4)||500,tope=Math.ceil(max/paso)*paso,y=v=>base-v/tope*(base-top),an=(W-izq)/H.length,b=Math.min(42,an*.62);let s="";
@@ -384,20 +374,47 @@ function grafico(d,W){const H=d.horas,A=220,izq=34,base=A-24,top=12;if(!H.length
     s+=`<text x="${cx}" y="${A-8}" text-anchor="middle">${x.h} h</text><rect data-i="${i}" x="${izq+an*i}" y="0" width="${an}" height="${A}" fill="transparent"/>`});
   return W?`<svg viewBox="0 0 ${W} ${A}" role="img" aria-label="Ventas por hora; los valores están en la tabla hora por hora">${DEF}${s}</svg><div class="tip"></div>`:`<section><h3>Ventas en cada hora (hora Perú)</h3><div class="ley"><span><i class="b" style="background:var(--series-1)"></i>Ventas</span>${ref?`<span><i style="background:var(--plan)"></i>${ref==="plan"?"Plan de esa hora":"Media de días iguales"}</span>`:""}</div><div class="chart"></div></section>`}
 const tb=(cab,fil)=>`<div class="tabla"><table class="ctl"><thead><tr>${cab.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${fil.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
-function horas(d){const H=d.horas.filter(x=>x.ventas!=null),inb=d.inbound,cp=H.some(x=>x.plan!=null);let ac=0,pl=0;
-  return `<section><h3>Hora por hora</h3>${tb(["Perú","España","Ventas",...(cp?["Plan"]:[]),"Acumulado",...(cp?["Plan acum."]:[]),...(inb?["Recibidas","Atendidas","NDA","Ventas / atendida"]:["Llamadas","Ventas / llamada"])],
-    H.map(x=>{ac+=x.ventas;pl+=x.plan||0;return [`${x.h}:00${x.parcial?" (en curso)":""}`,`${x.es}:00`,n(x.ventas),...(cp?[n(x.plan,1)]:[]),n(ac),...(cp?[n(pl,1)]:[]),...(inb?[n(x.rec),n(x.ate),x.rec?p(x.ate/x.rec,1):"–"]:[n(x.ate)]),x.ate?p(x.ventas/x.ate,inb?0:1):"–"]}))}</section>`}
-const ases=(l,vacio)=>l.length?tb(["Asesor","Ventas","Horas",l[0].esperadas!=null?"Esperadas":"SPH"],l.map(a=>[esc(a.nombre),n(a.ventas),a.horas?n(a.horas,1):"–",a.esperadas!=null?n(a.esperadas,1):n(a.sph,2)])):`<p class="sub">${vacio}</p>`;
+function kpis(d){const k=d.k,c=d.cierre,cas=[],r=k.plan_hora?k.ventas/k.plan_hora:null,kp=(l,v,s)=>cas.push(`<div><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s||""}</div></div>`);
+  /* un indicador contra su plan (o el mes, si no hay plan), y debajo las otras referencias */
+  const ref=(v,pl,mes,ay,fm)=>{const x=pl??mes,o=[["plan",pl],["mes",mes],["último día",ay]].filter(y=>y[1]!=null);return (v!=null&&x?est(niv(v/x),fm(o[0][1]).replace(/^/,o[0][0]+" "))+(o.length>1?"<br>":""):"")+o.slice(v!=null&&x?1:0).map(y=>`${y[0]} ${fm(y[1])}`).join(" · ")};
+  if(d.inbound){kp("Redención global",p(k.red,1),ref(k.red,k.red_plan,k.red_mes,k.red_ayer,x=>p(x,1)));kp(`Redención ${esc(k.nombre_b||"")}`,p(k.red_b,1),ref(k.red_b,k.red_b_plan,k.red_b_mes,k.red_b_ayer,x=>p(x,1)))}
+  else{kp("SPH",n(k.sph,2),ref(k.sph,k.sph_plan,k.sph_mes,k.sph_ayer,x=>n(x,2)));kp("Efectividad",p(k.efec,2),ref(k.efec,null,k.efec_mes,k.efec_ayer,x=>p(x,2))||"ventas / llamadas")}
+  const gr=k.grupos.length>1?k.grupos.map(g=>`${esc(g.nombre)} ${n(g.ventas)}`).join(" · ")+"<br>":"";
+  kp("Ventas",n(k.ventas),gr+(r!=null?`${est(niv(r),p(r))} de ${n(k.plan_hora)} previstas ${c?"":"a esta hora"}`:""));
+  if(!c&&k.proy!=null)kp("Cierre previsto","~"+n(k.proy),(k.plan?`plan del día ${n(k.plan)}`:"ventas")+(k.proy_fiable?"":"<br>orientativo: aún hay pocas ventas"));
+  if(d.inbound){kp("NDA",p(k.nda,1),k.nda!=null?est(k.nda>=.95?"bien":k.nda>=.9?"ojo":"mal","meta 95\u00a0%")+` · ${n(k.rec-k.ate)} sin atender`:"");
+    kp("Llamadas entrantes",n(k.rec),k.previstas_hora?`previstas ${n(k.previstas_hora)} ${c?"":"a esta hora"}`:"")}
+  else kp("Llamadas tramitadas",n(k.ate),k.llh!=null?`${n(k.llh,1)} por hora`+(k.llh_mes!=null?` · mes ${n(k.llh_mes,1)}`:""):"");
+  kp("Horas conectadas",n(k.horas,1),`${n(k.asesores)} asesores`+(k.plan_horas?` · plan del día ${n(k.plan_horas)}`:"")+(d.inbound&&k.sph!=null?`<br>SPH ${n(k.sph,2)}`:""));
+  return `<div class="kp">${cas.join("")}</div>`}
+const pct=s=>esc(s).replace(/ %/g,"\u00a0%");
+const lista=l=>`<ul>${l.map(x=>`<li><span class="est ${x[0]}">${ICO[x[0]]||"·"}</span><span>${pct(x[1])}</span></li>`).join("")}</ul>`;
+/* el analista: por que, que hacer, que paso con lo anterior */
+function analisis(d){const ca=d.causas||[],de=d.detalle||[],se=d.seguimiento||[];
+  return `<section class="dos"><div><h3>Por qué</h3>${ca.length||de.length?lista([...ca.map(x=>[x.imp<0?"mal":"bien",`${x.txt}: ${x.imp>0?"+":"−"}${n(Math.abs(x.imp))} ventas`]),...de.map(x=>["",x])]):'<p class="sub">Sin datos para comparar todavía.</p>'}</div>
+   <div><h3>Qué hacer</h3>${d.acciones.length?`<ol>${d.acciones.map((a,i)=>`<li><b>${i+1}</b><span>${pct(a)}</span></li>`).join("")}</ol>`:'<p class="sub">Nada urgente: seguir así.</p>'}</div></section>
+   <section class="dos"><div><h3>Lectura</h3>${d.lectura.length?lista(d.lectura):'<p class="sub">Sin datos para comparar todavía.</p>'}</div>
+   <div><h3>Lo que se pidió antes, ¿funcionó?</h3>${se.length?lista(se.map(x=>[x.estado,x.txt])):'<p class="sub">Se verá en el próximo corte, cuando haya llamadas suficientes para comparar.</p>'}</div></section>`}
+function producto(d){const l=d.productos||[],i=d.inbound;return l.length?`<div><h3>Ventas por producto</h3>${tb(["Producto","Ventas",d.cierre?"Día normal":"Normal a esta hora","Diferencia",...(i?["Redención"]:[])],l.map(x=>[esc(x.nombre),n(x.ventas),n(x.normal,i?0:1),x.normal==null?"–":(x.ventas-x.normal>0?"+":"")+n(x.ventas-x.normal,i?0:1),...(i?[p(x.red,1)]:[])]))}</div>`:""}
+function mezcla(d){const l=d.mezcla||[];return l.length?`<div><h3>Tipos de llamada</h3>${tb(["Tipo","Llamadas","Hoy","Normal"],l.map(x=>[esc(x.cat),n(x.n),p(x.pct),p(x.normal)]))}</div>`:""}
+function tendencia(d){const l=d.tendencia||[],i=d.inbound,k=d.k;return l.length?`<div><h3>Últimos días</h3>${tb(["Día","Ventas",i?"Redención global":"SPH",i?`Redención ${esc(k.nombre_b)}`:"Efectividad"],[...l.map(x=>[x.dia.slice(8)+"/"+x.dia.slice(5,7),n(x.ventas),i?p(x.kpi,1):n(x.kpi,2),p(x.kpi_b,i?1:2)]),[d.cierre?"<b>Este día</b>":"<b>Hoy, hasta ahora</b>",n(k.ventas),i?p(k.red,1):n(k.sph,2),p(i?k.red_b:k.efec,i?1:2)]])}</div>`:""}
+function base(d){const l=[...(d.base||[]),...(d.aprendido||[])];return l.length?`<div><h3>Base de datos: lo que dice el historial</h3>${lista(l.map(x=>["",x]))}</div>`:""}
+function coordinadores(d){const l=d.coordinadores||[],i=d.inbound;return l.length>1?`<div><h3>Por coordinador</h3>${tb(["Coordinador","Asesores","Ventas",i?"Llamadas":"Horas",i?"Redención":"SPH"],l.map(x=>[esc(x.nombre),n(x.asesores),n(x.ventas),i?n(x.ll):n(x.horas,1),i?(x.ll?p(x.ventas/x.ll,1):"–"):(x.horas?n(x.ventas/x.horas,2):"–")]))}</div>`:""}
+const pares=(...x)=>{x=x.filter(Boolean);return x.length?`<section class="dos">${x.join("")}</section>`:""};
+const ases=(l,d,vacio)=>{const i=d.inbound,nb=d.k.nombre_b;return l.length?tb(["Asesor","Ventas",...(i?[esc(nb||""),"Llamadas","Redención"]:["Llamadas","Horas","SPH"]),"Su mes"],l.map(a=>[esc(a.nombre),n(a.ventas),...(i?[n(a.b),n(a.ll),p(a.red,0)]:[n(a.ll),a.horas?n(a.horas,1):"–",n(a.sph,2)]),i?p(a.mes,0):n(a.mes,2)])):`<p class="sub">${vacio}</p>`};
+const refor=(d)=>d.reforzar.length?`<ul>${d.reforzar.map(a=>`<li><span><b>${esc(a.nombre)}</b>: ${n(a.ventas)} de ${n(a.esperadas,d.inbound?0:1)} esperadas${a.motivo?`<br><span class="sub">${esc(a.motivo)}</span>`:""}</span></li>`).join("")}</ul>`:'<p class="sub">Nadie está por debajo de lo suyo.</p>';
+function horas(d){const H=d.horas.filter(x=>x.ventas!=null),inb=d.inbound,cp=H.some(x=>x.plan!=null),nb=esc(d.k.nombre_b||"");let ac=0,pl=0;
+  return `<section><h3>Hora por hora</h3>${tb(["Perú","España","Ventas",...(cp?["Plan"]:[]),"Acumulado",...(cp?["Plan acum."]:[]),...(inb?["Entrantes","Atendidas","NDA","Redención",`Red. ${nb}`]:["Llamadas","Efectividad"])],
+    H.map(x=>{ac+=x.ventas;pl+=x.plan||0;return [`${x.h}:00${x.parcial?" (en curso)":""}`,`${x.es}:00`,n(x.ventas),...(cp?[n(x.plan,1)]:[]),n(ac),...(cp?[n(pl,1)]:[]),...(inb?[n(x.rec),n(x.ate),x.rec?p(x.ate/x.rec,1):"–",x.rec?p(x.ventas/x.rec,1):"–",x.rec&&x.b!=null?p(x.b/x.rec,1):"–"]:[n(x.ate),x.ate?p(x.ventas/x.ate,2):"–"])]}))}</section>`}
 function detalle(c){const d=corteDe(c);if(!d)return fallo(c)||'<div class="card vacio">Todavía no se ha hecho ningún corte de esta campaña. Hazlo con la opción 8 del Bot de Descargas.</div>';
   const top=d.asesores.filter(a=>a.ventas>0);
   return `${fallo(c)}<article class="card corte"><div class="bar"><h2 style="flex:1;font-size:18px">${NOMBRES[c]} · ${titulo(d)} <span class="sub">${dm(d.dia)}</span></h2><button class="btn" data-copiar="${c}">Copiar en texto</button></div>
    ${d.avisos.length?`<div class="nota">${d.avisos.map(a=>"Aviso: "+esc(a)+".").join("<br>")}</div>`:""}${kpis(d)}
-   <section class="dos"><div><h3>Lectura</h3><ul>${d.lectura.map(l=>`<li><span class="est ${l[0]}">${ICO[l[0]]}</span><span>${esc(l[1])}</span></li>`).join("")||"<li>Sin datos para comparar todavía.</li>"}</ul></div>
-   ${d.acciones.length?`<div><h3>Qué hacer</h3><ol>${d.acciones.map((a,i)=>`<li><b>${i+1}</b><span>${esc(a)}</span></li>`).join("")}</ol></div>`:""}</section>
-   ${grafico(d)}${horas(d)}
-   <section class="dos"><div><h3>Los 5 que más venden</h3>${ases(top.slice(0,5),"Todavía no hay ventas.")}</div><div><h3>A reforzar</h3>${ases(d.reforzar,"Nadie está por debajo de la mitad de lo esperado por sus horas.")}</div></section>
-   ${d.cortes.length>1?`<section><h3>Cortes de este día</h3>${tb(["Corte (Perú)","Ventas","Plan a esa hora","Horas","SPH",d.inbound?"Recibidas":"Llamadas",...(d.inbound?["NDA"]:[]),"Cierre previsto"],d.cortes.map(x=>[x.cierre?"Cierre":x.corte,n(x.ventas),n(x.plan_hora),n(x.horas,1),n(x.sph,2),n(d.inbound?x.rec:x.ate),...(d.inbound?[p(x.nda,1)]:[]),x.proy==null?"–":"~"+n(x.proy)]))}</section>`:""}
-   <section><details><summary>Todos los asesores (${d.asesores.length})</summary>${ases(d.asesores,"")}</details></section></article>`}
+   ${analisis(d)}${grafico(d)}
+   ${pares(producto(d),mezcla(d))}${pares(tendencia(d),base(d)||coordinadores(d))}${base(d)?pares(coordinadores(d)):""}${horas(d)}
+   <section class="dos"><div><h3>Los 5 que más venden</h3>${ases(top.slice(0,5),d,"Todavía no hay ventas.")}</div><div><h3>A reforzar</h3>${refor(d)}</div></section>
+   ${d.cortes.length>1?`<section><h3>Cortes de este día</h3>${tb(["Corte (Perú)","Ventas","Plan a esa hora",...(d.inbound?["Entrantes","NDA","Redención",`Redención ${esc(d.k.nombre_b||"")}`]:["Horas","Llamadas","SPH","Efectividad"]),"Cierre previsto"],d.cortes.map(x=>[x.cierre?"Cierre":x.corte,n(x.ventas),n(x.plan_hora),...(d.inbound?[n(x.rec),p(x.nda,1),p(x.red,1),p(x.red_b,1)]:[n(x.horas,1),n(x.ate),n(x.sph,2),p(x.efec,2)]),x.proy==null?"–":"~"+n(x.proy)]))}</section>`:""}
+   <section><details><summary>Todos los asesores (${d.asesores.length})</summary>${ases(d.asesores,d,"")}</details></section></article>`}
 function enlazar(m){m.querySelectorAll("[data-copiar]").forEach(b=>b.onclick=async()=>{const x=corteDe(b.dataset.copiar).texto;
     try{await navigator.clipboard.writeText(x)}catch{const t=document.createElement("textarea");t.value=x;document.body.append(t);t.select();document.execCommand("copy");t.remove()}
     b.textContent="Copiado";setTimeout(()=>b.textContent="Copiar en texto",1500)});
