@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cortes por hora Naturgy</title>
+<style>
+:root{color-scheme:light;--bg:#f4f5f7;--card:#fff;--tx:#191919;--tx2:#5f5f5f;--grid:#e6e6e6;--line:#d9d9d9;--s1:#257de0;--plan:#8a8a8a;--ojo:#b45309;--mal:#b91c1c;--bien:#15803d}
+@media (prefers-color-scheme:dark){:root:not(.foto){color-scheme:dark;--bg:#111214;--card:#191919;--tx:#efefef;--tx2:#a3a3a3;--grid:#2c2c2c;--line:#333;--s1:#338ced;--plan:#8f8f8f;--ojo:#f59e0b;--mal:#f87171;--bien:#4ade80}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header{padding:16px 24px 12px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+h1{font-size:20px;margin:0}h2{font-size:18px;margin:0}h3{font-size:14px;margin:0 0 8px}
+.sub{color:var(--tx2);font-size:13px}
+main{padding:0 24px 40px;max-width:1240px}
+.eleg{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;margin-bottom:16px}
+.eleg button{font:inherit;color:inherit;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
+.eleg button[aria-pressed=true]{border-color:var(--s1);box-shadow:inset 0 0 0 1px var(--s1)}
+.eleg button:focus-visible,.btn:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.eleg b{font-size:15px}.eleg .g{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.corte{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.cab{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:flex-start;margin-bottom:14px}
+.btn{font:inherit;font-size:13px;color:var(--tx);background:none;border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px 20px;padding-bottom:16px;border-bottom:1px solid var(--grid)}
+.kp .l{font-size:12px;color:var(--tx2)}.kp .v{font-size:26px;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums}.kp .s{font-size:12px;color:var(--tx2)}
+.est{font-weight:600}li .est{flex:0 0 1em;text-align:center}.bien{color:var(--bien)}.ojo{color:var(--ojo)}.mal{color:var(--mal)}
+section{margin-top:18px}
+.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px 28px}
+ul,ol{margin:0;padding:0;list-style:none}li{margin:5px 0;display:flex;gap:8px}ol li b{min-width:1em}
+.av{border:1px solid var(--ojo);border-radius:8px;padding:8px 12px;margin-bottom:14px;font-size:13px}
+svg{display:block;width:100%;height:auto}svg text{fill:var(--tx2);font-size:11px;font-variant-numeric:tabular-nums}
+.ley{display:flex;gap:16px;font-size:12px;color:var(--tx2);margin:0 0 4px}.ley i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:6px}.ley i.p{height:2px;width:16px;vertical-align:middle}
+.tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--tx2);font-size:12px}th,td{text-align:right;padding:4px 8px;border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}tr.t td{font-weight:600;border-bottom:0}
+.tip{position:fixed;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);display:none;z-index:5}
+.vacio{padding:40px 0;color:var(--tx2)}
+.foto header,.foto .eleg,.foto .noimp{display:none!important}.foto .kp{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}.foto td:first-child{white-space:normal}.foto th,.foto td{padding:4px 6px}.foto main{padding:0;max-width:980px;zoom:1.4}.foto .corte{border:0;border-radius:0;padding:22px 26px}
+@media(max-width:600px){header,main{padding-left:14px;padding-right:14px}.corte{padding:14px}}
+</style>
+</head>
+<body>
+<header><h1>Cortes por hora Naturgy</h1><span class="sub" id="sub"></span></header>
+<main id="main"></main>
+<div class="tip" id="tip"></div>
+<!-- En la web para los team leaders (Apps Script) los datos de su campana se ponen aqui -->
+<!--DATOS--><script>window.CORTES = {};</script>
+<script src="datos/IN_COR.js"></script>
+<script src="datos/IN_VTR.js"></script>
+<script src="datos/EMISION_COR.js"></script>
+<script src="datos/YA_CLIENTE.js"></script>
+<script src="datos/ruta_panel.js"></script><!--/DATOS-->
+<script>
+const ORDEN = ["IN_COR", "IN_VTR", "EMISION_COR", "YA_CLIENTE"], q = new URLSearchParams(location.search), foto = q.get("foto");
+if (foto) document.documentElement.classList.add("foto");
+if (!foto && !window.WEB && window.RUTA_PANEL) location.replace(window.RUTA_PANEL + "#_h");
+let sel = foto || location.hash.slice(1);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const n = (x, d = 0) => x == null ? "–" : x.toLocaleString("es-ES", {minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "always"});
+const p = (x, d = 0) => x == null ? "–" : n(x * 100, d) + " %";
+const ICO = {bien: "✓", ojo: "!", mal: "✕"}, estado = r => r >= 1 ? "bien" : r >= .9 ? "ojo" : "mal";
+const fecha = d => d.split("-").reverse().join("/");
+const est = (e, t) => `<span class="est ${e}">${ICO[e]} ${t}</span>`;
+const titulo = d => d.cierre ? "Cierre del día" : `Corte de las ${d.corte}`;
+
+function tarjeta(d) {
+  const k = d.k, r = k.plan_hora ? k.ventas / k.plan_hora : null;
+  return `<button data-c="${d.campana}" aria-pressed="${d.campana === sel}"><b>${esc(d.nombre)}</b><br>
+    <span class="g">${n(k.ventas)}</span> ventas<br>${r != null ? est(estado(r), p(r) + (d.cierre ? " del plan" : " del plan a esta hora")) : '<span class="sub">sin plan</span>'}<br>
+    <span class="sub">${fecha(d.dia).slice(0, 5)} · ${d.cierre ? "cierre" : "corte " + d.corte}</span></button>`;
+}
+const niv = estado, tb = (cab, fil) => `<div class="tb"><table><thead><tr>${cab.map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody>${fil.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+function kpis(d){const k=d.k,c=d.cierre,cas=[],r=k.plan_hora?k.ventas/k.plan_hora:null,kp=(l,v,s)=>cas.push(`<div><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s||""}</div></div>`);
+  /* un indicador contra su plan (o el mes, si no hay plan), y debajo las otras referencias */
+  const ref=(v,pl,mes,ay,fm)=>{const x=pl??mes,o=[["plan",pl],["mes",mes],["último día",ay]].filter(y=>y[1]!=null);return (v!=null&&x?est(niv(v/x),fm(o[0][1]).replace(/^/,o[0][0]+" "))+(o.length>1?"<br>":""):"")+o.slice(v!=null&&x?1:0).map(y=>`${y[0]} ${fm(y[1])}`).join(" · ")};
+  if(d.inbound){kp("Redención global",p(k.red,1),ref(k.red,k.red_plan,k.red_mes,k.red_ayer,x=>p(x,1)));kp(`Redención ${esc(k.nombre_b||"")}`,p(k.red_b,1),ref(k.red_b,k.red_b_plan,k.red_b_mes,k.red_b_ayer,x=>p(x,1)))}
+  else{kp("SPH",n(k.sph,2),ref(k.sph,k.sph_plan,k.sph_mes,k.sph_ayer,x=>n(x,2)));kp("Efectividad",p(k.efec,2),ref(k.efec,null,k.efec_mes,k.efec_ayer,x=>p(x,2))||"ventas / llamadas")}
+  const gr=k.grupos.length>1?k.grupos.map(g=>`${esc(g.nombre)} ${n(g.ventas)}`).join(" · ")+"<br>":"";
+  kp("Ventas",n(k.ventas),gr+(r!=null?`${est(niv(r),p(r))} de ${n(k.plan_hora)} previstas ${c?"":"a esta hora"}`:""));
+  if(!c&&k.proy)kp("Cierre previsto","~"+n(k.proy),(k.plan?`plan del día ${n(k.plan)}`:"ventas")+(k.proy_fiable?"":"<br>orientativo: aún hay pocas ventas"));
+  if(d.inbound){kp("NDA",p(k.nda,1),k.nda!=null?est(k.nda>=.95?"bien":k.nda>=.9?"ojo":"mal","meta 95\u00a0%")+` · ${n(k.rec-k.ate)} sin atender`:"");
+    kp("Llamadas entrantes",n(k.rec),k.previstas_hora?`previstas ${n(k.previstas_hora)} ${c?"":"a esta hora"}`:"")}
+  else kp("Llamadas tramitadas",n(k.ate),k.llh!=null?`${n(k.llh,1)} por hora`+(k.llh_mes!=null?` · mes ${n(k.llh_mes,1)}`:""):"");
+  kp("Horas conectadas",n(k.horas,1),`${n(k.asesores)} asesores`+(k.plan_horas?` · plan del día ${n(k.plan_horas)}`:"")+(d.inbound&&k.sph!=null?`<br>SPH ${n(k.sph,2)}`:""));
+  return `<div class="kp">${cas.join("")}</div>`}
+const pct=s=>esc(s).replace(/ %/g,"\u00a0%");
+const lista=l=>`<ul>${l.map(x=>`<li><span class="est ${x[0]}">${ICO[x[0]]||"·"}</span><span>${pct(x[1])}</span></li>`).join("")}</ul>`;
+/* alertas y proyeccion: lo primero que se lee */
+function avisosGtr(d){const x=d.proyeccion,l=[];if(!d.alertas)return"";
+  if(x){l.push(["",`Cierre previsto: ~${n(x.cierre)} ventas`+(x.plan?` de ${n(x.plan)} del plan (${p(x.pct)})`:"")]);
+    if(x.hace_falta)l.push(["",`${x.falta===1?"Falta":"Faltan"} ${n(x.falta)} para el plan: hay que hacer ${n(x.hace_falta,1)} por hora y a este ritmo saldrían ${n(x.ritmo,1)}`]);else if(x.falta===0)l.push(["bien","El plan del día ya está hecho"]);
+    if(x.llamadas)l.push(["",`Llamadas previstas al cierre: ~${n(x.llamadas)}`]);if(!x.fiable)l.push(["ojo","Orientativo: todavía hay pocas ventas para afinar"])}
+  return `<section class="dos"><div><h3>Alertas</h3>${lista(d.alertas.length?d.alertas:[["bien","Todo dentro de objetivo."]])}</div>${x?`<div><h3>Proyección de ventas</h3>${lista(l)}</div>`:""}</section>`}
+/* el analista: por que, que hacer, que paso con lo anterior */
+function analisis(d){const ca=d.causas||[],de=d.detalle||[],se=d.seguimiento||[];
+  return avisosGtr(d)+`<section class="dos"><div><h3>Por qué</h3>${ca.length||de.length?lista([...ca.map(x=>[x.imp<0?"mal":"bien",`${x.txt}: ${x.imp>0?"+":"−"}${n(Math.abs(x.imp))} ventas`]),...de.map(x=>["",x])]):'<p class="sub">Sin datos para comparar todavía.</p>'}</div>
+   <div><h3>Qué hacer</h3>${d.acciones.length?`<ol>${d.acciones.map((a,i)=>`<li><b>${i+1}</b><span>${pct(a)}</span></li>`).join("")}</ol>`:'<p class="sub">Nada urgente: seguir así.</p>'}</div></section>
+   <section class="dos"><div><h3>Lectura</h3>${d.lectura.length?lista(d.lectura):'<p class="sub">Sin datos para comparar todavía.</p>'}</div>
+   <div><h3>Lo que se pidió antes, ¿funcionó?</h3>${se.length?lista(se.map(x=>[x.estado,x.txt])):'<p class="sub">Se verá en el próximo corte, cuando haya llamadas suficientes para comparar.</p>'}</div></section>`}
+function producto(d){const l=d.productos||[],i=d.inbound;return l.length?`<div><h3>Ventas por producto</h3>${tb(["Producto","Ventas",d.cierre?"Día normal":"Normal a esta hora","Diferencia",...(i?["Redención"]:[])],l.map(x=>[esc(x.nombre),n(x.ventas),n(x.normal,i?0:1),x.normal==null?"–":(x.ventas-x.normal>0?"+":"")+n(x.ventas-x.normal,i?0:1),...(i?[p(x.red,1)]:[])]))}</div>`:""}
+function mezcla(d){const l=d.mezcla||[];return l.length?`<div><h3>Tipos de llamada</h3>${tb(["Tipo","Llamadas","Hoy","Normal"],l.map(x=>[esc(x.cat),n(x.n),p(x.pct),p(x.normal)]))}</div>`:""}
+function tendencia(d){const l=d.tendencia||[],i=d.inbound,k=d.k;return l.length?`<div><h3>Últimos días</h3>${tb(["Día","Ventas",i?"Redención global":"SPH",i?`Redención ${esc(k.nombre_b)}`:"Efectividad"],[...l.map(x=>[x.dia.slice(8)+"/"+x.dia.slice(5,7),n(x.ventas),i?p(x.kpi,1):n(x.kpi,2),p(x.kpi_b,i?1:2)]),[d.cierre?"<b>Este día</b>":"<b>Hoy, hasta ahora</b>",n(k.ventas),i?p(k.red,1):n(k.sph,2),p(i?k.red_b:k.efec,i?1:2)]])}</div>`:""}
+function base(d){const l=[...(d.base||[]),...(d.aprendido||[])];return l.length?`<div><h3>Base de datos: lo que dice el historial</h3>${lista(l.map(x=>["",x]))}</div>`:""}
+function coordinadores(d){const l=d.coordinadores||[],i=d.inbound;return l.length>1?`<div><h3>Por coordinador</h3>${tb(["Coordinador","Asesores","Ventas",i?"Llamadas":"Horas",i?"Redención":"SPH"],l.map(x=>[esc(x.nombre),n(x.asesores),n(x.ventas),i?n(x.ll):n(x.horas,1),i?(x.ll?p(x.ventas/x.ll,1):"–"):(x.horas?n(x.ventas/x.horas,2):"–")]))}</div>`:""}
+const pares=(...x)=>{x=x.filter(Boolean);return x.length?`<section class="dos">${x.join("")}</section>`:""};
+const ases=(l,d,vacio)=>{const i=d.inbound,nb=d.k.nombre_b;return l.length?tb(["Asesor","Ventas",...(i?[esc(nb||""),"Llamadas","Redención"]:["Llamadas","Horas","SPH"]),"Su mes"],l.map(a=>[esc(a.nombre),n(a.ventas),...(i?[n(a.b),n(a.ll),p(a.red,0)]:[n(a.ll),a.horas?n(a.horas,1):"–",n(a.sph,2)]),i?p(a.mes,0):n(a.mes,2)])):`<p class="sub">${vacio}</p>`};
+const refor=(d)=>d.reforzar.length?`<ul>${d.reforzar.map(a=>`<li><span><b>${esc(a.nombre)}</b>: ${n(a.ventas)} de ${n(a.esperadas,d.inbound?0:1)} esperadas${a.motivo?`<br><span class="sub">${esc(a.motivo)}</span>`:""}</span></li>`).join("")}</ul>`:'<p class="sub">Nadie está por debajo de lo suyo.</p>';
+function horas(d){const H=d.horas.filter(x=>x.ventas!=null),inb=d.inbound,cp=H.some(x=>x.plan!=null),nb=esc(d.k.nombre_b||"");let ac=0,pl=0;
+  return `<section><h3>Hora por hora</h3>${tb(["Perú","España","Ventas",...(cp?["Plan"]:[]),"Acumulado",...(cp?["Plan acum."]:[]),...(inb?["Entrantes","Atendidas","NDA","Redención",`Red. ${nb}`]:["Llamadas","Efectividad"])],
+    H.map(x=>{ac+=x.ventas;pl+=x.plan||0;return [`${x.h}:00${x.parcial?" (en curso)":""}`,`${x.es}:00`,n(x.ventas),...(cp?[n(x.plan,1)]:[]),n(ac),...(cp?[n(pl,1)]:[]),...(inb?[n(x.rec),n(x.ate),x.rec?p(x.ate/x.rec,1):"–",x.rec?p(x.ventas/x.rec,1):"–",x.rec&&x.b!=null?p(x.b/x.rec,1):"–"]:[n(x.ate),x.ate?p(x.ventas/x.ate,2):"–"])]}))}</section>`}
+/* como ha ido cambiando el dia, corte a corte (el ultimo, arriba) */
+function evolucion(d){const l=[...(d.cortes||[])].reverse(),i=d.inbound;return l.length>1?`<section class="noimp"><h3>Evolución de los cortes de hoy</h3>${tb(["Corte (Perú)",...(i?["Entrantes","NDA"]:["Llamadas"]),"Ventas","Plan a esa hora","Cierre previsto",...(i?["Redención",`Red. ${esc(d.k.nombre_b)}`]:["Efectividad"]),"SPH"],
+    l.map(x=>[x.cierre?"Cierre":x.momento,...(i?[n(x.rec),x.nda==null?"–":`<span class="est ${x.nda>=.95?"bien":x.nda>=.9?"ojo":"mal"}">${p(x.nda,1)}</span>`]:[n(x.ate)]),n(x.ventas),n(x.plan_hora),x.proy?"~"+n(x.proy):"–",...(i?[p(x.red,1),p(x.red_b,1)]:[p(x.efec,2)]),n(x.sph,2)]))}</section>`:""}
+function grafico(d) {
+  const H = d.horas, W = 960, A = 190, izq = 34, base = A - 24, top = 12;
+  if (!H.length) return "";
+  const ref = H.some(x => x.plan != null) ? "plan" : H.some(x => x.media != null) ? "media" : null;
+  const max = Math.max(1, ...H.map(x => Math.max(x.ventas || 0, ref ? x[ref] || 0 : 0)));
+  const paso = [1, 2, 5, 10, 20, 25, 50, 100, 200].find(s => max / s <= 4) || 500, tope = Math.ceil(max / paso) * paso;
+  const y = v => base - v / tope * (base - top), an = (W - izq) / H.length, b = Math.min(42, an * .62);
+  let s = "";
+  for (let v = 0; v <= tope; v += paso) s += `<line x1="${izq}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${izq - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  H.forEach((x, i) => {
+    const cx = izq + an * (i + .5), h = x.ventas ? base - y(x.ventas) : 0, rr = Math.min(4, h);
+    if (h) s += `<path d="M${cx - b / 2},${base}v${-(h - rr)}q0,${-rr} ${rr},${-rr}h${b - 2 * rr}q${rr},0 ${rr},${rr}v${h - rr}z" fill="var(--s1)"${x.parcial ? ' opacity=".55"' : ""}/>`;
+    if (ref && x[ref] != null) s += `<line x1="${cx - b / 2 - 5}" x2="${cx + b / 2 + 5}" y1="${y(x[ref])}" y2="${y(x[ref])}" stroke="var(--card)" stroke-width="6"/><line x1="${cx - b / 2 - 5}" x2="${cx + b / 2 + 5}" y1="${y(x[ref])}" y2="${y(x[ref])}" stroke="var(--plan)" stroke-width="2"/>`;
+    s += `<text x="${cx}" y="${A - 8}" text-anchor="middle">${x.h} h</text><rect data-i="${i}" x="${izq + an * i}" y="0" width="${an}" height="${A}" fill="transparent"/>`;
+  });
+  return `<section><h3>Ventas en cada hora (hora Perú)</h3><p class="ley"><span><i style="background:var(--s1)"></i>Ventas</span>${ref ? `<span><i class="p" style="background:var(--plan)"></i>${ref === "plan" ? "Plan de esa hora" : "Media de días iguales"}</span>` : ""}</p>
+    <svg viewBox="0 0 ${W} ${A}" role="img" aria-label="Ventas por hora; los valores están en la tabla hora por hora">${s}</svg></section>`;
+}
+function detalle(d) {
+  const top = d.asesores.filter(a => a.ventas > 0);
+  return `<article class="corte" id="corte"><div class="cab"><div><h2>${esc(d.nombre)} · ${titulo(d)}</h2><span class="sub">${fecha(d.dia)} · datos hasta las ${d.momento} Perú (${d.momento_es} España)</span></div>
+    <button class="btn noimp" id="copiar">Copiar en texto</button></div>
+    ${d.avisos.length ? `<div class="av">${d.avisos.map(a => "Aviso: " + esc(a) + ".").join("<br>")}</div>` : ""}
+    ${kpis(d)}${pares(producto(d), mezcla(d))}
+    ${analisis(d)}${grafico(d)}
+    ${pares(tendencia(d), base(d) || coordinadores(d))}
+    <section class="dos"><div><h3>Los 5 que más venden</h3>${ases(top.slice(0, 5), d, "Todavía no hay ventas.")}</div><div><h3>A reforzar</h3>${refor(d)}</div></section>
+    ${evolucion(d)}<div class="noimp">${horas(d)}</div>
+    <section class="noimp"><details><summary>Todos los asesores (${d.asesores.length})</summary>${ases(d.asesores, d, "")}</details></section></article>`;
+}
+function pintar() {
+  const C = window.CORTES, hay = ORDEN.filter(c => C[c]);
+  const main = document.getElementById("main");
+  if (!hay.length) { main.innerHTML = `<p class="vacio">Aún no hay ningún corte.${window.WEB ? "" : " Haz uno desde el menú del Bot de Descargas, opción 8."}</p>`; return; }
+  if (!C[sel]) sel = hay[0];
+  const d = C[sel], abierto = document.querySelector("details")?.open;
+  document.getElementById("sub").textContent = "Se actualiza solo. Todas las horas son de Perú salvo que diga España.";
+  main.innerHTML = (hay.length > 1 || !window.WEB ? `<div class="eleg">${hay.map(c => tarjeta(C[c])).join("")}</div>` : "") + detalle(d);
+  if (abierto) document.querySelector("details").open = true;
+  main.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { sel = b.dataset.c; if (!window.WEB) history.replaceState(null, "", "#" + sel); pintar(); document.querySelector(`[data-c="${sel}"]`).focus(); });
+  document.getElementById("copiar").onclick = async e => {
+    try { await navigator.clipboard.writeText(d.texto); }
+    catch { const t = document.createElement("textarea"); t.value = d.texto; document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); }
+    e.target.textContent = "Copiado"; setTimeout(() => e.target.textContent = "Copiar en texto", 1500);
+  };
+  const tip = document.getElementById("tip");
+  main.querySelectorAll("rect[data-i]").forEach(r => {
+    r.onmousemove = e => { const x = d.horas[r.dataset.i];
+      tip.innerHTML = `<b>${x.h}:00 Perú</b> · ${x.es}:00 España<br>Ventas ${n(x.ventas)}${x.plan != null ? ` · plan ${n(x.plan, 1)}` : ""}${x.media != null ? `<br>Media de días iguales ${n(x.media, 1)}` : ""}`;
+      tip.style.display = "block"; tip.style.left = Math.min(e.clientX + 14, innerWidth - 210) + "px"; tip.style.top = e.clientY + 14 + "px"; };
+    r.onmouseleave = () => tip.style.display = "none";
+  });
+}
+pintar();
+// Relee los datos cada minuto, sin recargar la pagina
+if (window.WEB) setInterval(() => document.hidden || google.script.run.withFailureHandler(() => {}).withSuccessHandler(r => {
+  if (r) { window.WEB.sello = r.sello; window.CORTES = JSON.parse(r.datos); pintar(); }
+}).novedadesEquipo(window.WEB.v, window.WEB.sello), 120000);
+if (!foto && !window.WEB) setInterval(() => ORDEN.forEach(c => {
+  const s = document.createElement("script"), antes = JSON.stringify(window.CORTES[c] || null);
+  s.src = `datos/${c}.js?${Date.now()}`;
+  s.onload = () => { s.remove(); if (JSON.stringify(window.CORTES[c]) !== antes) pintar(); };
+  s.onerror = () => s.remove();
+  document.head.append(s);
+}), 60000);
+</script>
+</body>
+</html>

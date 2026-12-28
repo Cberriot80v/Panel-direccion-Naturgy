@@ -21,11 +21,15 @@ El bot comprueba las dos direcciones, envía los datos y abre el panel. Desde ah
 
 El buzón es "Cualquier usuario" porque el bot no puede iniciar sesión en Google. Sin la clave no acepta nada, y nunca enseña datos: si alguien abre esa dirección solo ve "Esta cuenta de Google no tiene acceso".
 
+## Panel y dashboard para el equipo (opcional)
+
+En el bot, opción **W** y luego **E**. Se cambia el código y se crea una tercera implementación con acceso **Cualquier usuario de tu empresa**. La dirección sola abre el panel completo, **con importes**, a cualquier cuenta del mismo dominio de empresa que el dueño, solo para ver. Con `?v=` abre el corte por hora de una campaña (`equipo.html`), sin importes. Al grupo llega un solo enlace, el del panel completo, con cada corte y con el aviso del ranking. Para dejar de compartirlo, archiva esa implementación.
+
 ## Cambios
 
 - **Diseño:** cambia `panel.html` en `main`. No hay que volver a implementar.
 - **`Codigo.gs`:** cambia muy poco. Si cambia, usa la opción W y luego C, que lo instala de nuevo.
-- **Dejar entrar a alguien:** Configuración del proyecto > Propiedades del script > `AUTORIZADOS` = sus correos, separados por comas, y cambia el acceso del panel al de tu organización. Solo funciona con cuentas de tu mismo dominio de empresa. Los importes solo los ve el dueño.
+- **Dejar entrar a alguien:** las cuentas de tu empresa ya entran con el enlace de equipo. `AUTORIZADOS` (Propiedades del script, correos separados por comas) admite otras cuentas, sin importes, solo si Google le dice al script quién entra.
 - **Quitar los importes de la web:** Bot de Descargas, opción W, y luego I.
 - **Si se filtra la clave:** opción W y luego C, y borra el proyecto anterior en script.google.com.
 - **Si el repositorio pasa a privado:** crea en GitHub un token de solo lectura para este repositorio y guárdalo en las Propiedades del script como `GITHUB_TOKEN`.
@@ -34,7 +38,7 @@ El buzón es "Cualquier usuario" porque el bot no puede iniciar sesión en Googl
 
 | Qué ves | Qué pasa |
 |---|---|
-| "Esta cuenta de Google no tiene acceso" | El navegador tiene varias cuentas abiertas. Entra con la que instaló el script, o usa una ventana de incógnito. |
+| "Esta cuenta de Google no tiene acceso" | El navegador tiene varias cuentas abiertas. Entra con la de la empresa, o usa una ventana de incógnito. |
 | El bot dice "Google pide iniciar sesión" | El buzón no está en "Cualquier usuario". Si tu cuenta de empresa no ofrece esa opción, instálalo con otra cuenta. |
 | "GitHub respondió 404" | `panel.html` todavía no está en la rama `main`. |
 | La página se queda en blanco en la oficina | La red bloquea `googleusercontent.com`, donde Google muestra estas páginas. Hay que pedir a TI que lo permita. |
