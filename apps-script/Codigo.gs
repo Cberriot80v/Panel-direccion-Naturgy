@@ -10,11 +10,11 @@
  * implementaciones del mismo script:
  *   Buzon  acceso "Cualquier usuario". Solo sirve para que el bot entregue datos, y exige la clave.
  *   Panel  acceso "Solo yo". Es el enlace que se abre en el navegador.
- * Aunque alguien consiga el enlace del buzon, no ve nada: el panel solo se entrega al dueño del script
- * o a las cuentas de la propiedad AUTORIZADOS, y los importes (control y consuntiva) solo al dueño.
+ * Aunque alguien de fuera consiga un enlace, no ve nada: el panel solo se entrega al dueño del script y a las
+ * cuentas de su mismo dominio de empresa.
  *
- *   Equipo (opcional, opcion W > E)  acceso "Cualquier usuario de tu empresa". Es el corte por hora para los team
- *   leaders: cada campaña tiene su enlace, con su clave, y solo enseña el corte de esa campaña. Nunca importes.
+ *   Equipo (opcional, opcion W > E)  acceso "Cualquier usuario de tu empresa". La direccion sola abre el panel
+ *   completo, con importes, para ver. Con ?v=<clave de campaña> abre solo el corte por hora de esa campaña.
  */
 const CLAVE_BOT = 'LA_PONE_EL_BOT';  // en GitHub se queda asi: la clave de verdad nunca se sube
 const PAGINA_EQUIPO = '';            // la pone el bot: copia de equipo.html, por si aun no esta en GitHub
@@ -23,6 +23,7 @@ const RAMA = 'main';
 const ARCHIVO_PANEL = 'apps-script/panel.html';
 const ARCHIVO_EQUIPO = 'apps-script/equipo.html';
 const MIN_CACHE = 5;                 // cada cuantos minutos se mira si hay un panel nuevo en GitHub
+const DOMINIOS_PUBLICOS = ['gmail.com', 'googlemail.com', 'hotmail.com', 'outlook.com', 'yahoo.com', 'icloud.com'];   // no son una empresa
 const TROZO = 8000;                  // cada propiedad del script admite 9 KB, y todas juntas 500 KB
 
 // Lo unico que se acepta: archivo --> [variable del panel, clave, solo para el dueño (lleva importes)]
@@ -73,15 +74,15 @@ function doGet(e) {
   const v = e && e.parameter && e.parameter.v;
   if (v) return equipo_(String(v));
   const quien = visita_();
-  if (!quien) return HtmlService.createHtmlOutput('<p style="font-family:sans-serif;padding:24px">Esta cuenta de Google no tiene acceso a este panel. Entra con la cuenta con la que se instaló.</p>').setTitle('Panel Naturgy');
-  const d = datos_(quien === 'dueño'), web = '<script>window.WEB=' + enHtml_(JSON.stringify({ sello: d.sello })) + ';Object.assign(window,' + enHtml_(d.json) + ');window.PANEL=window.PANEL||{};</script>';
+  if (!quien) return HtmlService.createHtmlOutput('<p style="font-family:sans-serif;padding:24px">Esta cuenta de Google no tiene acceso a este panel. Ábrelo en un navegador donde solo tengas tu cuenta de la empresa.</p>').setTitle('Panel Naturgy');
+  const d = datos_(quien !== 'invitado'), web = '<script>window.WEB=' + enHtml_(JSON.stringify({ sello: d.sello, lector: quien !== 'dueño' })) + ';Object.assign(window,' + enHtml_(d.json) + ');window.PANEL=window.PANEL||{};</script>';
   const html = panel_().replace(/<!--DATOS-->[\s\S]*?<!--\/DATOS-->/, () => web);
   return HtmlService.createHtmlOutput(html).setTitle('Panel Naturgy').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
 /** La llama el panel abierto cada 2 minutos. Devuelve null si no hay nada nuevo. */
 function novedades(sello) {
-  const quien = visita_(), dueno = quien === 'dueño';
+  const quien = visita_(), dueno = quien !== 'invitado';
   if (!quien) throw new Error('sin acceso');
   if (selloTotal_(sellos_(dueno)) === sello) return null;
   const d = datos_(dueno);
@@ -133,11 +134,13 @@ function paginaEquipo_() {
   return t;
 }
 
-/** 'dueño', 'invitado (cuenta de AUTORIZADOS) o '' si no tiene acceso. */
+/** 'dueño', 'equipo' (su mismo dominio de empresa: ve todo), 'invitado' (cuenta de AUTORIZADOS: sin importes) o ''. */
 function visita_() {
   const quien = (Session.getActiveUser().getEmail() || '').toLowerCase();
   if (!quien) return '';
-  if (quien === (Session.getEffectiveUser().getEmail() || '').toLowerCase()) return 'dueño';
+  const dueno = (Session.getEffectiveUser().getEmail() || '').toLowerCase(), dominio = dueno.split('@')[1];
+  if (quien === dueno) return 'dueño';
+  if (dominio && DOMINIOS_PUBLICOS.indexOf(dominio) < 0 && quien.split('@')[1] === dominio) return 'equipo';
   const lista = (PropertiesService.getScriptProperties().getProperty('AUTORIZADOS') || '').toLowerCase().split(/[\s,;]+/);
   return lista.indexOf(quien) >= 0 ? 'invitado' : '';
 }
