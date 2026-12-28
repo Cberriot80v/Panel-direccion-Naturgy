@@ -1,5 +1,5 @@
 /**
- * PANEL NATURGY EN APPS SCRIPT
+ * PANEL NATURGY EN APPS SCRIPT - VERSION EQUIPO
  * ============================
  *   Diseño  GitHub (apps-script/panel.html) --> este script lo recoge solo --> pagina web de Google
  *   Datos   Bot de Descargas (tu PC) --> doPost con clave --> se guardan comprimidos dentro de este script
