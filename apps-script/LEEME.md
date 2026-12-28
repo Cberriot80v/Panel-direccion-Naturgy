@@ -21,6 +21,10 @@ El bot comprueba las dos direcciones, envía los datos y abre el panel. Desde ah
 
 El buzón es "Cualquier usuario" porque el bot no puede iniciar sesión en Google. Sin la clave no acepta nada, y nunca enseña datos: si alguien abre esa dirección solo ve "Esta cuenta de Google no tiene acceso".
 
+## Dashboard del corte para los team leaders (opcional)
+
+En el bot, opción **W** y luego **E**. Se cambia el código y se crea una tercera implementación con acceso **Cualquier usuario de tu empresa**. Cada campaña tiene su enlace y solo enseña su corte por hora (`equipo.html`), sin importes. El enlace llega al grupo con cada corte. Para dejar de compartirlo, archiva esa implementación.
+
 ## Cambios
 
 - **Diseño:** cambia `panel.html` en `main`. No hay que volver a implementar.

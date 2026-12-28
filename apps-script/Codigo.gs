@@ -12,11 +12,16 @@
  *   Panel  acceso "Solo yo". Es el enlace que se abre en el navegador.
  * Aunque alguien consiga el enlace del buzon, no ve nada: el panel solo se entrega al dueño del script
  * o a las cuentas de la propiedad AUTORIZADOS, y los importes (control y consuntiva) solo al dueño.
+ *
+ *   Equipo (opcional, opcion W > E)  acceso "Cualquier usuario de tu empresa". Es el corte por hora para los team
+ *   leaders: cada campaña tiene su enlace, con su clave, y solo enseña el corte de esa campaña. Nunca importes.
  */
 const CLAVE_BOT = 'LA_PONE_EL_BOT';  // en GitHub se queda asi: la clave de verdad nunca se sube
+const PAGINA_EQUIPO = '';            // la pone el bot: copia de equipo.html, por si aun no esta en GitHub
 const REPO = 'cberriot80v/panel-direccion-naturgy';
 const RAMA = 'main';
 const ARCHIVO_PANEL = 'apps-script/panel.html';
+const ARCHIVO_EQUIPO = 'apps-script/equipo.html';
 const MIN_CACHE = 5;                 // cada cuantos minutos se mira si hay un panel nuevo en GitHub
 const TROZO = 8000;                  // cada propiedad del script admite 9 KB, y todas juntas 500 KB
 
@@ -64,7 +69,9 @@ function guardar_(archivos) {
 }
 
 /* ======================================================= PANEL: la pagina */
-function doGet() {
+function doGet(e) {
+  const v = e && e.parameter && e.parameter.v;
+  if (v) return equipo_(String(v));
   const quien = visita_();
   if (!quien) return HtmlService.createHtmlOutput('<p style="font-family:sans-serif;padding:24px">Esta cuenta de Google no tiene acceso a este panel. Entra con la cuenta con la que se instaló.</p>').setTitle('Panel Naturgy');
   const d = datos_(quien === 'dueño'), web = '<script>window.WEB=' + enHtml_(JSON.stringify({ sello: d.sello })) + ';Object.assign(window,' + enHtml_(d.json) + ');window.PANEL=window.PANEL||{};</script>';
@@ -81,7 +88,52 @@ function novedades(sello) {
   return { sello: d.sello, datos: d.json };
 }
 
-/** 'dueño', 'invitado' (cuenta de AUTORIZADOS) o '' si no tiene acceso. */
+/* ======================================================= EQUIPO: el corte por hora de una campaña */
+/** La campaña de ese enlace, o ''. La clave sale de CLAVE_BOT: el bot hace la misma cuenta. */
+function campanaDe_(v) {
+  if (CLAVE_BOT.length < 32) return '';
+  return Object.keys(CAMPANAS).find(c => iguales_(v, hex_(CLAVE_BOT + '|equipo|' + c))) || '';
+}
+
+function equipo_(v) {
+  const c = campanaDe_(v);
+  if (!c) return HtmlService.createHtmlOutput('<p style="font-family:sans-serif;padding:24px">Este enlace ya no vale. Usa el del último corte de tu grupo.</p>').setTitle('Cortes Naturgy');
+  const d = corteDe_(c), web = '<script>window.WEB=' + enHtml_(JSON.stringify({ v: v, sello: d.sello })) + ';window.CORTES=' + enHtml_(d.datos) + ';</script>';
+  const html = paginaEquipo_().replace(/<!--DATOS-->[\s\S]*?<!--\/DATOS-->/, () => web);
+  return HtmlService.createHtmlOutput(html).setTitle('Cortes Naturgy').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/** La llama la pagina abierta cada 2 minutos. Devuelve null si no hay nada nuevo. */
+function novedadesEquipo(v, sello) {
+  const c = campanaDe_(String(v));
+  if (!c) throw new Error('sin acceso');
+  const d = corteDe_(c);
+  return d.sello === sello ? null : d;
+}
+
+/** Solo el corte de esa campaña: ninguna otra fila sale por aqui. */
+function corteDe_(c) {
+  const f = conCerrojo_(filas_).find(x => x[0] === 'corte_' + c);
+  return f ? { sello: f[1], datos: '{' + JSON.stringify(c) + ':' + abrir_(f[2]) + '}' } : { sello: '', datos: '{}' };
+}
+
+function paginaEquipo_() {
+  const k = CacheService.getScriptCache(), g = k.get('equipo');
+  if (g) return abrir_(g);
+  let t = '';
+  try {
+    const token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
+    const r = UrlFetchApp.fetch('https://raw.githubusercontent.com/' + REPO + '/' + RAMA + '/' + ARCHIVO_EQUIPO,
+      { muteHttpExceptions: true, headers: token ? { Authorization: 'Bearer ' + token } : {} });
+    if (r.getResponseCode() === 200) t = r.getContentText('UTF-8');
+  } catch (err) { /* sin GitHub vale la copia */ }
+  if (!/<!--DATOS-->[\s\S]*<!--\/DATOS-->/.test(t)) t = PAGINA_EQUIPO ? abrir_(PAGINA_EQUIPO) : '';
+  if (!t) throw new Error('falta la pagina del equipo: repite la opcion W > E del bot');
+  k.put('equipo', cerrar_(t), MIN_CACHE * 60);
+  return t;
+}
+
+/** 'dueño', 'invitado (cuenta de AUTORIZADOS) o '' si no tiene acceso. */
 function visita_() {
   const quien = (Session.getActiveUser().getEmail() || '').toLowerCase();
   if (!quien) return '';
@@ -179,5 +231,6 @@ function cerrar_(t) { return Utilities.base64Encode(Utilities.gzip(Utilities.new
 function abrir_(g) { return Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(g), 'application/x-gzip')).getDataAsString('UTF-8'); }
 function huella_(t) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t, Utilities.Charset.UTF_8)).slice(0, 16); }
 function iguales_(a, b) { return huella_(a) === huella_(b); }
+function hex_(t) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t, Utilities.Charset.UTF_8).map(b => ((b + 256) % 256).toString(16).padStart(2, '0')).join('').slice(0, 40); }
 function enHtml_(j) { return j.replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029'); }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
