@@ -25,10 +25,16 @@ El buzón es "Cualquier usuario" porque el bot no puede iniciar sesión en Googl
 
 En el bot, opción **W** y luego **E**. Se cambia el código y se crea una tercera implementación con acceso **Cualquier usuario de tu empresa**. La dirección sola abre el panel completo, **con importes**, a cualquier cuenta del mismo dominio de empresa que el dueño, solo para ver. Con `?v=` abre el corte por hora de una campaña (`equipo.html`), sin importes. Al grupo llega un solo enlace, el del panel completo, con cada corte y con el aviso del ranking. Para dejar de compartirlo, archiva esa implementación.
 
+## El RIC, sin descargas
+
+El dueño escribe el RIC del día en la consuntiva del panel web. Se guarda en las propiedades del script y el bot lo recoge por el buzón en su siguiente vuelta, lo pasa a `RIC_DIARIO.xlsx` y lo borra de ahí. El servidor solo lo acepta del dueño; el resto de la empresa lo ve, pero no lo escribe.
+
+Necesita el código nuevo en las **dos** implementaciones, la del equipo y el buzón, porque cada una se queda con la versión con la que se publicó. La opción **W > E > R** guía los dos pasos y lo comprueba (**W > B** repite solo el del buzón). Mientras el buzón siga con el código anterior, el panel baja un archivo como antes.
+
 ## Cambios
 
 - **Diseño:** cambia `panel.html` en `main`. No hay que volver a implementar.
-- **`Codigo.gs`:** cambia muy poco. Si cambia, usa la opción W y luego C, que lo instala de nuevo.
+- **`Codigo.gs`:** cambia muy poco. Si cambia, usa la opción W, luego E y R: pone el código nuevo y conserva la clave.
 - **Dejar entrar a alguien:** las cuentas de tu empresa ya entran con el enlace de equipo. `AUTORIZADOS` (Propiedades del script, correos separados por comas) admite otras cuentas, sin importes, solo si Google le dice al script quién entra.
 - **Quitar los importes de la web:** Bot de Descargas, opción W, y luego I.
 - **Si se filtra la clave:** opción W y luego C, y borra el proyecto anterior en script.google.com.
