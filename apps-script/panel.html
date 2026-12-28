@@ -78,7 +78,7 @@ main{max-width:1500px;margin:0 auto}
 .tile .l{color:var(--text-secondary);font-size:13px}
 .tile .s{font-size:12.5px;color:var(--text-secondary)}.tile .s .est{font-size:12.5px}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
-.ric{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 14px;margin:6px 0 10px}.ric label{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}.ric input{width:100%;min-width:0;text-align:right}.ric .falta input{border-color:var(--warn)}.ric input[aria-invalid=true]{border-color:var(--bad);outline:1px solid var(--bad)}.btn:disabled{opacity:.45;cursor:default}
+.ric{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0}.ric .btn{font-size:14px;font-weight:500}.ric input{flex:0 1 8em;width:8em;min-width:7em;text-align:right;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}.ric.falta input{border-color:var(--warn)}.ric input[aria-invalid=true]{border-color:var(--bad);outline:1px solid var(--bad)}.btn:disabled{opacity:.45;cursor:default}
 .kpis div .v{font-size:21px;font-weight:600}.kpis div .l{font-size:12px;color:var(--text-secondary)}
 .chart{position:relative;min-width:0}.chart svg{display:block;width:100%;height:auto;overflow:visible}
 .chart text{font-size:11.5px;fill:var(--text-secondary)}.chart text.fu{font-weight:600;fill:var(--text-primary)}
@@ -444,15 +444,13 @@ function conRic(q,k){const nu=ricNuevo(k),pr=q.productos||[],r2=v=>Math.round(v*
   const hay=dias.some(d=>d.ric);return{...q,dias,acumulado:q.acumulado.map(x=>({...x,ric:hay?r2(ac[x.a]||0):null})),pendientes:dias.filter(d=>!d.ric&&d.ventas).map(d=>d.dia)}}
 function ricGuardar(k,cambios){const g=ricGuardado(),t=Date.now();g[k]=g[k]||{};for(const d in cambios)g[k][d]={v:cambios[d],t};ricMem.v=g;try{localStorage.setItem(RIC_LS,JSON.stringify(g))}catch{}
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({app:"panel-naturgy-ric",ric:g})],{type:"application/json"}));a.download=`RIC_NATURGY_${t}.json`;a.click()}
-function ricCasillas(cont,q,k,num,repinta){const b=ricBorr[k]=ricBorr[k]||{},ds=q.dias.filter(d=>d.ventas),sin=Object.keys(ricNuevo(k)).length,t=v=>v?num.format(v):"";
-  cont.innerHTML=`<div class="bar"><h3>Escribir el RIC total de cada día</h3><button class="btn" id="rg" disabled>Guardar RIC</button></div>
-   <div class="ric">${ds.map(d=>`<label${d.ric?"":' class="falta"'}><span>${dm(d.dia)}</span><input inputmode="decimal" autocomplete="off" placeholder="Pendiente" data-d="${d.dia}" value="${esc(b[d.dia]??t(d.ric))}" aria-label="RIC total del ${dm(d.dia)} en euros"></label>`).join("")}</div>
-   <div class="sub" id="ra" role="status">${sin?`${sin===1?"1 día guardado":sin+" días guardados"} aquí. El bot lo pasa al Excel en su próxima vuelta, o al momento con la opción E.`:"Escribe el total en euros y pulsa Guardar o Enter. Para quitar uno, borra la casilla."}${window.WEB?" Hazlo desde el PC de los bots: lo que escribas en el móvil no llega al Excel.":""}</div>`;
-  const bt=cont.querySelector("#rg"),av=cont.querySelector("#ra"),ins=[...cont.querySelectorAll("input")],de=i=>ds.find(d=>d.dia===i.dataset.d).ric||null;
-  const mira=()=>{let malo=0;ins.forEach(i=>{const v=ricNum(i.value),m=Number.isNaN(v);malo+=m;i.setAttribute("aria-invalid",m);if(v===de(i))delete b[i.dataset.d];else b[i.dataset.d]=i.value});
-    const n=Object.keys(b).length;bt.disabled=!n||malo>0;if(malo)av.textContent="Hay una casilla que no es un importe. Ejemplo: 1.234,56";else if(n)av.textContent=n===1?"1 día sin guardar.":n+" días sin guardar."};
-  const guarda=()=>{mira();if(bt.disabled)return;ricGuardar(k,Object.fromEntries(Object.entries(b).map(([d,v])=>[d,ricNum(v)])));delete ricBorr[k];repinta()};
-  ins.forEach(i=>{i.oninput=mira;i.onkeydown=e=>{if(e.key==="Enter")guarda()}});bt.onclick=guarda;mira()}
+/* el cuadrito de "RIC total": vale para el dia elegido. Lo que quede a medias se conserva al cambiar de dia */
+function ricCuadro(cont,k,d,num,repinta){const b=ricBorr[k]=ricBorr[k]||{},i=cont.querySelector("#ri"),bt=cont.querySelector("#rg"),av=cont.querySelector("#ra"),sin=d.dia in ricNuevo(k);if(!i)return;
+  i.value=b[d.dia]??(d.ric?num.format(d.ric):"");
+  const mira=()=>{const v=ricNum(i.value),malo=Number.isNaN(v),igual=v===(d.ric||null);i.setAttribute("aria-invalid",malo);if(igual)delete b[d.dia];else b[d.dia]=i.value;bt.disabled=malo||igual;
+    av.textContent=malo?"No es un importe. Ejemplo: 1.234,56":!igual?"Sin guardar: pulsa Guardar o Enter.":sin?"Guardado. El bot lo pasa al Excel en su próxima vuelta.":d.ric?"Guardado.":"Escribe aquí el RIC de este día."};
+  const guarda=()=>{mira();if(bt.disabled)return;delete b[d.dia];ricGuardar(k,{[d.dia]:ricNum(i.value)});repinta()};
+  i.oninput=mira;i.onkeydown=e=>{if(e.key==="Enter")guarda()};bt.onclick=guarda;mira()}
 
 /* ---------- consuntiva: cierre de cada dia por asesor y acumulado del mes. Lleva RIC: solo en este PC ---------- */
 function consuntiva(cont,c,dia){const q0=window.CONSUNTIVA[CLAVE[c]],q=q0&&conRic(q0,CLAVE[c]),nom=NOMBRES[c];
@@ -461,18 +459,18 @@ function consuntiva(cont,c,dia){const q0=window.CONSUNTIVA[CLAVE[c]],q=q0&&conRi
   const quien=a=>{const x=q.asesores[a]||["",""];return{AGENTE:a,NOMBRE:x[0]||a,COORDINADOR:x[1]||"SIN ASIGNAR"}},nombre=a=>esc((q.asesores[a]||[])[0]||a);
   const cols=(...x)=>[["AGENTE","Agente"],["NOMBRE","Nombre"],["COORDINADOR","Coordinador"],["RIC","RIC",e2],["VENTAS","Ventas",v=>f(v,nf)],["HORAS","Horas",v=>f(v,n2)],["SPH","SPH",v=>f(v,n2)],...x,...pr.map(p=>[p,p,v=>f(v,nf)])];
   const fila=r=>({...quien(r.a),RIC:r.ric,VENTAS:r.v,HORAS:r.h,SPH:r.h?r.v/r.h:null,DIAS:r.d,...Object.fromEntries(pr.map((p,i)=>[p,r.p[i]]))});
-  cont.innerHTML=`${P.length?`<div class="nota"><b>RIC pendiente en ${P.length===1?"1 día":P.length+" días"}:</b> ${P.length>6?`del ${dm(P[0])} al ${dm(P[P.length-1])}, marcados abajo`:P.map(dm).join(", ")}. Escríbelo aquí abajo y se reparte por asesor al momento.</div>`:""}
-   <div class="card noimp" id="cr" style="margin-bottom:16px"></div>
+  cont.innerHTML=`${P.length?`<div class="nota"><b>RIC pendiente en ${P.length===1?"1 día":P.length+" días"}:</b> ${P.length>6?`del ${dm(P[0])} al ${dm(P[P.length-1])}`:P.map(dm).join(", ")}. Elige el día y escríbelo en el cuadrito <b>RIC total</b>: se reparte por asesor al momento.</div>`:""}
    <div class="card"><div class="bar"><label>Consuntiva del día <select id="cd">${D.map(d=>`<option value="${d.dia}">${dm(d.dia)}${d.ric||!d.ventas?"":" · RIC pendiente"}</option>`).join("")}</select></label></div><div id="ct"></div></div>
    <div class="card gap" id="c1"></div><div id="cx" class="gap"></div><div class="card gap" id="c2"></div><div class="card gap" id="c3"></div>
    <p class="pie">RIC de cada asesor = sus ventas × RIC total del día ÷ ventas totales del día.${q.excel?` Respaldo: <a class="btn" href="${esc(q.excel)}">Excel de la consuntiva</a>`:""}</p>`;
   const el=i=>document.getElementById(i),ver=()=>{const d=D.find(x=>x.dia===el("cd").value),k=ctl(c),r=k&&(k.diario.find(x=>x.dia===d.dia)||{}).real;
     const hay=new Set(d.filas.map(x=>x.a)),cero=Object.keys(q.asesores).filter(a=>!hay.has(a));
-    el("ct").innerHTML=`<div class="kpis cons">${[["RIC total",d.ric?e2(d.ric):"Pendiente",r&&r.ingreso?`Según el consolidado: ${eur(r.ingreso)}`:""],["RIC por venta",d.ric&&d.ventas?e2(d.ric/d.ventas):"–",""],["Ventas",f(d.ventas,nf),pr.map((p,i)=>[p,d.filas.reduce((a,x)=>a+x.p[i],0)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]+" "+nf.format(x[1])).slice(0,4).join(" · ")],["Horas",f(d.horas,n2),`${d.conectados} conectados`],["SPH",d.horas?n2.format(d.ventas/d.horas):"–",`${d.con_venta} con venta`]].map(x=>`<div><div class="l">${x[0]}</div><div class="v">${x[1]}</div><div class="l2">${x[2]}</div></div>`).join("")}</div>`;
+    el("ct").innerHTML=`<div class="kpis cons">${[["RIC total",d.ventas?`<span class="ric${d.ric?"":" falta"}"><input id="ri" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="RIC total del ${dm(d.dia)} en euros"><button class="btn noimp" id="rg">Guardar</button></span>`:"–",`${d.ventas?'<span id="ra" role="status"></span><br>':"Sin ventas ese día. "}${r&&r.ingreso?`Según el consolidado: ${eur(r.ingreso)}`:""}${window.WEB&&d.ventas?"<br>Escríbelo desde el PC de los bots: desde el móvil no llega al Excel.":""}`],["RIC por venta",d.ric&&d.ventas?e2(d.ric/d.ventas):"–",""],["Ventas",f(d.ventas,nf),pr.map((p,i)=>[p,d.filas.reduce((a,x)=>a+x.p[i],0)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]+" "+nf.format(x[1])).slice(0,4).join(" · ")],["Horas",f(d.horas,n2),`${d.conectados} conectados`],["SPH",d.horas?n2.format(d.ventas/d.horas):"–",`${d.con_venta} con venta`]].map(x=>`<div><div class="l">${x[0]}</div><div class="v">${x[1]}</div><div class="l2">${x[2]}</div></div>`).join("")}</div>`;
+    ricCuadro(el("ct"),CLAVE[c],d,ne,()=>consuntiva(cont,c,d.dia));
     const av=[d.sin_horas.length?`Con ventas y sin horas en el sistema: ${d.sin_horas.map(nombre).join("; ")}.`:"",d.largas.length?`Más de 14 horas, posible sesión abierta: ${d.largas.map(a=>{const h=d.filas.find(x=>x.a===a).h;return `${nombre(a)} (${n1.format(h)} h)`}).join("; ")}.`:"",cero.length?`Sin ventas ni horas ese día: ${cero.map(nombre).join("; ")}.`:""].filter(Boolean);
     el("cx").innerHTML=av.length?`<div class="sub">${av.join("<br>")}</div>`:"";
     tabla(el("c1"),d.filas.map(fila).sort((a,b)=>b.VENTAS-a.VENTAS||b.HORAS-a.HORAS),cols(),`Consuntiva del ${dm(d.dia)} · ${nom}`)};
-  if(dia)el("cd").value=dia;el("cd").onchange=ver;ver();ricCasillas(el("cr"),q,CLAVE[c],ne,()=>consuntiva(cont,c,el("cd").value));
+  el("cd").value=dia||(D.find(d=>d.ventas)||D[0]).dia;el("cd").onchange=ver;ver();
   tabla(el("c2"),q.acumulado.map(fila).sort((a,b)=>b.VENTAS-a.VENTAS||b.HORAS-a.HORAS),cols(["DIAS","Días",v=>f(v,nf)]),`Acumulado del mes · ${nom}${P.length&&ult.length?` · RIC solo de ${ult.length===1?"1 día":ult.length+" días"} (${ult.map(dm).join(", ")})`:""}`);
   tabla(el("c3"),D.map(d=>({DIA:d.dia,RIC:d.ric,XV:d.ric&&d.ventas?d.ric/d.ventas:null,VENTAS:d.ventas,HORAS:d.horas,SPH:d.horas?d.ventas/d.horas:null,CONECTADOS:d.conectados,CONVENTA:d.con_venta})),[["DIA","Día",v=>dm(v)],["RIC","RIC total",(v,r)=>v?e2(v):r.VENTAS?'<span class="aviso">Pendiente</span>':"–"],["XV","RIC por venta",e2],["VENTAS","Ventas",v=>f(v,nf)],["HORAS","Horas",v=>f(v,n2)],["SPH","SPH",v=>f(v,n2)],["CONECTADOS","Conectados",v=>f(v,nf)],["CONVENTA","Con venta",v=>f(v,nf)]],`Días del mes · ${nom}`)}
 
