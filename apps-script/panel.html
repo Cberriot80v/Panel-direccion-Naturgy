@@ -228,6 +228,7 @@ const n2=new Intl.NumberFormat("es-ES",{minimumFractionDigits:2,maximumFractionD
 const pc=v=>v==null?"–":new Intl.NumberFormat("es-ES",{style:"percent",maximumFractionDigits:1}).format(v);
 const f=(v,fmt)=>v==null||v===""||Number.isNaN(v)?"–":fmt.format(v);
 const dm=s=>s?s.slice(8,10)+"/"+s.slice(5,7):"";
+const delMes=u=>u?`Del 1 al ${new Date(u.slice(0,10)+"T12:00").toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"})}`:"";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 function totales(d){const v=d.diario.reduce((a,r)=>a+(r.VENTAS||0),0),h=d.diario.reduce((a,r)=>a+(r.HORAS||0),0);
@@ -290,19 +291,72 @@ function hover(cont,datos,campo,fmt){const tip=cont.querySelector(".tip");
 function spark(datos){const W=280,H=44,max=Math.max(1,...datos.map(r=>r.VENTAS||0)),bw=W/Math.max(datos.length,1);
   return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">`+datos.map((r,i)=>{const bh=(r.VENTAS||0)/max*(H-2);return `<rect x="${i*bw+1}" y="${H-bh}" width="${Math.max(1,bw-3)}" height="${bh}" rx="3" fill="var(--series-1)"/>`}).join("")+"</svg>"}
 
-/* ---------- tablas con orden, filtro y descarga CSV ---------- */
+/* ---------- Excel con diseño, hecho aqui mismo: sin librerias ni internet ---------- */
+const CRC=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^n>>>1:n>>>1;return n});
+function zip(archivos){const te=new TextEncoder(),partes=[],dir=[];let pos=0;
+  const cab=(firma,l)=>{const b=new Uint8Array(l.reduce((a,x)=>a+x[0],4)),v=new DataView(b.buffer);v.setUint32(0,firma,true);let o=4;for(const [t,x] of l){t===2?v.setUint16(o,x,true):v.setUint32(o,x,true);o+=t}return b};
+  for(const [n,t] of archivos){const nom=te.encode(n),d=te.encode(t);let c=~0;for(const x of d)c=CRC[(c^x)&255]^c>>>8;c=~c>>>0;
+    const com=[[2,20],[2,0x800],[2,0],[2,0],[2,0x5A21],[4,c],[4,d.length],[4,d.length],[2,nom.length],[2,0]];
+    dir.push(cab(0x02014b50,[[2,20],...com,[2,0],[2,0],[2,0],[4,0],[4,pos]]),nom);const h=cab(0x04034b50,com);partes.push(h,nom,d);pos+=h.length+nom.length+d.length}
+  const td=dir.reduce((a,x)=>a+x.length,0);return new Blob([...partes,...dir,cab(0x06054b50,[[2,0],[2,0],[2,archivos.length],[2,archivos.length],[4,td],[4,pos],[2,0]])],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})}
+/* filas = lo que se ve en la tabla (con su filtro y su orden); puesto = lugar de cada fila en el ranking, si lo hay */
+function excel(nombre,sub,cols,filas,puesto){
+  const X=s=>esc(String(s??"").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"").replace(/ {2,}/g," ").trim()),L=i=>(i>25?String.fromCharCode(64+Math.floor(i/26)):"")+String.fromCharCode(65+i%26);
+  if(puesto&&cols[0][0]!=="PUESTO")cols=[["PUESTO","#"],...cols];
+  const val=(r,k)=>k==="PUESTO"?puesto(r):r[k],num=cols.map(c=>c[0]!=="PUESTO"&&filas.some(r=>typeof r[c[0]]==="number")),iv=cols.findIndex(c=>c[0]==="VENTAS"),ih=cols.findIndex(c=>c[0]==="HORAS");
+  const fmt=cols.map((c,i)=>{if(c[0]==="DIA")return "dd/mm/yyyy";if(!num[i])return "";const t=c[2]?String(c[2](1234.5678,{VENTAS:1})):"1",d=(t.match(/,(\d+)/)||["",""])[1].length;return t.includes("%")?"0.0%":"#,##0"+(d?"."+"0".repeat(d):"")+(t.includes("€")?'" €"':"")});
+  /* estilos: se piden por descripcion y se numeran solos */
+  const F=[],R=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],B=["<border><left/><right/><top/><bottom/><diagonal/></border>"],N=[],S=[],id=(l,x)=>{const i=l.indexOf(x);return i<0?l.push(x)-1:i};
+  const est=(o={})=>{const fu=id(F,`<font>${o.b?"<b/>":""}<sz val="${o.t||11}"/><color rgb="FF${o.c||"2B2523"}"/><name val="Calibri"/><family val="2"/></font>`),re=o.r?id(R,`<fill><patternFill patternType="solid"><fgColor rgb="FF${o.r}"/><bgColor indexed="64"/></patternFill></fill>`):0,
+      bo=o.l?id(B,`<border><left/><right/><top${o.l===2?' style="medium"><color rgb="FFE8762D"/></top>':"/>"}<bottom style="thin"><color rgb="FFE7E0DA"/></bottom><diagonal/></border>`):0,nu=o.f?164+id(N,o.f):0;
+    return id(S,`<xf numFmtId="${nu}" fontId="${fu}" fillId="${re}" borderId="${bo}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${o.a||"left"}" vertical="center"${o.w?' wrapText="1"':""}${o.s||o.a==="right"?' indent="1"':""}/></xf>`)};
+  est();const n=cols.length,u=L(n-1),H=4,ini=H+1,fin=H+filas.length;
+  const txt=(ref,t,s)=>t===""?`<c r="${ref}" s="${s}"/>`:`<c r="${ref}" s="${s}" t="inlineStr"><is><t>${X(t)}</t></is></c>`,llena=(f,s,t)=>cols.map((_,i)=>txt(L(i)+f,i?"":t,s)).join("");
+  const alin=i=>cols[i][0]==="PUESTO"||["CUARTIL","DIA"].includes(cols[i][0])?"center":num[i]?"right":"left";
+  let x=`<row r="1" ht="36" customHeight="1">${llena(1,est({b:1,t:18,c:"FFFFFF",r:"E8762D",s:1}),nombre)}</row><row r="2" ht="22" customHeight="1">${llena(2,est({t:11,c:"F3E9E2",r:"3A3330",s:1}),sub)}</row><row r="3" ht="8" customHeight="1"/>`;
+  x+=`<row r="${H}" ht="30" customHeight="1">${cols.map((c,i)=>txt(L(i)+H,c[1],est({b:1,c:"FFFFFF",r:"5A4F49",a:alin(i),w:1}))).join("")}</row>`;
+  const MED={1:"F6C945",2:"CFD3D8",3:"E0A36B"},CUA={Q1:["17703A","DDF1E3"],Q4:["B3261E","FBE3E0"]};
+  filas.forEach((r,j)=>{const f=ini+j,p=puesto?puesto(r):0,fondo=p&&p<4?"FFF6E3":j%2?"FAF7F4":"";
+    x+=`<row r="${f}" ht="19" customHeight="1">${cols.map((c,i)=>{const v=val(r,c[0]),ref=L(i)+f,o={l:1,a:alin(i),f:fmt[i],r:fondo,b:(p&&p<4)||c[0]==="VENTAS"};
+      if(c[0]==="PUESTO"&&MED[p]){o.r=MED[p]}if(c[0]==="CUARTIL"&&CUA[v]){[o.c,o.r]=CUA[v];o.b=1}if(c[0]==="ALERTA")o.w=0;
+      if(c[0]==="DIA")return v?`<c r="${ref}" s="${est(o)}"><v>${Date.parse(v.slice(0,10)+"T00:00:00Z")/864e5+25569}</v></c>`:txt(ref,"Mes",est(o));
+      return typeof v==="number"&&isFinite(v)?`<c r="${ref}" s="${est(o)}"><v>${v}</v></c>`:txt(ref,v==null?"":v,est({...o,f:""}))}).join("")}</row>`});
+  /* total con formulas: cambia solo si se filtra en Excel */
+  const suma=k=>filas.reduce((a,r)=>a+(+r[k]||0),0),SIN=["PUESTO","SPH","XV","CUMPLIMIENTO","CONVERSION","DIAS","CONECTADOS","CONVENTA","AGENTES"],tot=iv>=0&&filas.length>1,g=fin+1;
+  if(tot)x+=`<row r="${g}" ht="24" customHeight="1">${cols.map((c,i)=>{const o={b:1,r:"F3E9E2",l:2,a:alin(i),f:fmt[i]},ref=L(i)+g;
+      if(c[0]==="SPH"&&ih>=0)return `<c r="${ref}" s="${est(o)}"><f>IF(${L(ih)+g}=0,0,${L(iv)+g}/${L(ih)+g})</f><v>${suma("HORAS")?suma("VENTAS")/suma("HORAS"):0}</v></c>`;
+      if(num[i]&&!SIN.includes(c[0]))return `<c r="${ref}" s="${est(o)}"><f>SUBTOTAL(109,${L(i)+ini}:${L(i)+fin})</f><v>${suma(c[0])}</v></c>`;
+      return txt(ref,i===(cols[0][0]==="PUESTO"?1:0)?"TOTAL":"",est({...o,f:"",a:"left"}))}).join("")}</row>`;
+  const ancho=cols.map((c,i)=>{const l=Math.max(...filas.map(r=>{const v=val(r,c[0]);return typeof v==="number"?(num[i]?nf.format(v).length+(fmt[i].includes(".0")?3:0)+(fmt[i].includes("€")?2:0):3):String(v??"").replace(/ +/g," ").length}),0);return c[0]==="DIA"?13:Math.min(70,Math.max(c[0]==="PUESTO"?6:num[i]?11:9,l+4,Math.min(16,c[1].length+3)))});
+  while(ancho.reduce((a,b)=>a+b,0)<Math.max(nombre.length*1.75,sub.length*1.05)+3)ancho[ancho.length-1]++;
+  const hoja=X(nombre.split(" · ")[0].replace(/[\\/?*[\]:]/g,"-")).slice(0,31),ns='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',ct="application/vnd.openxmlformats-officedocument.spreadsheetml.",od="http://schemas.openxmlformats.org/officeDocument/2006/relationships",cab='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const ws=`${cab}<worksheet ${ns}><sheetPr><tabColor rgb="FFE8762D"/><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="${H}" topLeftCell="A${ini}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${ini}" sqref="A${ini}"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${ancho.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${x}</sheetData><autoFilter ref="A${H}:${u}${fin}"/>${n>1?`<mergeCells count="2"><mergeCell ref="A1:${u}1"/><mergeCell ref="A2:${u}2"/></mergeCells>`:""}${iv>=0?`<conditionalFormatting sqref="${L(iv)+ini}:${L(iv)+fin}"><cfRule type="dataBar" priority="1"><dataBar><cfvo type="num" val="0"/><cfvo type="max"/><color rgb="FFF4B183"/></dataBar></cfRule></conditionalFormatting>`:""}<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${n>6?"landscape":"portrait"}" fitToWidth="1" fitToHeight="${filas.length>45?0:1}"/><headerFooter><oddFooter>&amp;C&amp;P de &amp;N</oddFooter></headerFooter></worksheet>`;
+  const q="'"+hoja+"'!";
+  return zip([["[Content_Types].xml",`${cab}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${ct}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}styles+xml"/></Types>`],
+    ["_rels/.rels",`${cab}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${od}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml",`${cab}<workbook ${ns} xmlns:r="${od}"><sheets><sheet name="${hoja}" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">${q}$A$${H}:$${u}$${fin}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">${q}$1:$${H}</definedName></definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
+    ["xl/_rels/workbook.xml.rels",`${cab}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${od}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${od}/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml",`${cab}<styleSheet ${ns}>${N.length?`<numFmts count="${N.length}">${N.map((v,i)=>`<numFmt numFmtId="${164+i}" formatCode="${esc(v)}"/>`).join("")}</numFmts>`:""}<fonts count="${F.length}">${F.join("")}</fonts><fills count="${R.length}">${R.join("")}</fills><borders count="${B.length}">${B.join("")}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${S.length}">${S.join("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ["xl/worksheets/sheet1.xml",ws]])}
+function bajar(blob,archivo){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=archivo;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+
+/* ---------- tablas con orden, filtro y descarga a Excel o CSV ---------- */
 const der=c=>c[2]&&!["DIA","ALERTA"].includes(c[0])?' class="n"':"";
-function tabla(cont,filas,cols,nombre){
+function tabla(cont,filas,cols,nombre,periodo){
   let orden=null,asc=false,filtro="",coord="";const coords=[...new Set(filas.map(r=>r.COORDINADOR).filter(Boolean))].sort();
-  cont.innerHTML=`<div class="bar"><h3>${esc(nombre)}</h3>${filas.length&&filas[0].COORDINADOR!==undefined&&coords.length>1?`<select aria-label="Coordinador"><option value="">Todos los coordinadores</option>${coords.map(c=>`<option>${esc(c)}</option>`).join("")}</select>`:""}<input type="search" placeholder="Buscar…" aria-label="Buscar"><button class="btn">Descargar CSV</button></div><div class="tabla"></div>`;
+  cont.innerHTML=`<div class="bar"><h3>${esc(nombre)}</h3>${filas.length&&filas[0].COORDINADOR!==undefined&&coords.length>1?`<select aria-label="Coordinador"><option value="">Todos los coordinadores</option>${coords.map(c=>`<option>${esc(c)}</option>`).join("")}</select>`:""}<input type="search" placeholder="Buscar…" aria-label="Buscar"><button class="btn" data-x="xls">Descargar Excel</button><button class="btn" data-x="csv">CSV</button></div><div class="tabla"></div>`;
   const pinta=()=>{let rs=filas.filter(r=>(!coord||r.COORDINADOR===coord)&&(!filtro||JSON.stringify(r).toLowerCase().includes(filtro)));
     if(orden)rs=[...rs].sort((a,b)=>{const x=a[orden],y=b[orden];return (x==null)-(y==null)||(x<y?-1:x>y?1:0)*(asc?1:-1)});
     cont.querySelector(".tabla").innerHTML=rs.length?`<table><thead><tr>${cols.map(c=>`<th data-c="${c[0]}"${der(c)}>${c[1]}${orden===c[0]?(asc?" ▲":" ▼"):""}</th>`).join("")}</tr></thead><tbody>${rs.map(r=>`<tr>${cols.map(c=>`<td${der(c)}>${c[2]?c[2](r[c[0]],r):esc(r[c[0]])}</td>`).join("")}</tr>`).join("")}</tbody></table>`:'<div class="vacio">Sin filas</div>';
     cont.querySelectorAll("th").forEach(th=>th.onclick=()=>{asc=orden===th.dataset.c?!asc:false;orden=th.dataset.c;pinta()});cont._rs=rs};
   cont.querySelector("input").oninput=e=>{filtro=e.target.value.toLowerCase();pinta()};
   const sel=cont.querySelector("select");if(sel)sel.onchange=e=>{coord=e.target.value;pinta()};
-  cont.querySelector("button").onclick=()=>{const rs=cont._rs||filas,lin=[cols.map(c=>c[1]).join(";")].concat(rs.map(r=>cols.map(c=>{const v=r[c[0]];return typeof v==="number"?String(v).replace(".",","):'"'+String(v??"").replace(/"/g,'""')+'"'}).join(";")));
-    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+lin.join("\r\n")],{type:"text/csv"}));a.download=nombre.replace(/\W+/g,"_")+".csv";a.click()};
+  const limpio=nombre.split(" · ").slice(0,2).join(" "),archivo=(limpio+(coord?" "+coord:"")).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\W+/g,"_");
+  cont.querySelector("[data-x=csv]").onclick=()=>{const rs=cont._rs||filas,lin=[cols.map(c=>c[1]).join(";")].concat(rs.map(r=>cols.map(c=>{const v=r[c[0]];return typeof v==="number"?String(v).replace(".",","):'"'+String(v??"").replace(/"/g,'""')+'"'}).join(";")));
+    bajar(new Blob(["\ufeff"+lin.join("\r\n")],{type:"text/csv"}),archivo+".csv")};
+  cont.querySelector("[data-x=xls]").onclick=()=>{const rs=cont._rs||filas,pt=nombre.split(" · "),esRk=cols.some(c=>c[0]==="NOMBRE")&&cols.some(c=>c[0]==="VENTAS"),ric=cols.some(c=>c[0]==="RIC")&&!filas.some(r=>r.RIC);
+    const sub=[periodo,esRk?`${rs.length} asesores`:"",...pt.slice(2),ric?"RIC pendiente":"",coord&&`Coordinador: ${coord}`,filtro&&`Buscado: ${filtro}`].filter(Boolean).join("  ·  ");
+    bajar(excel(pt.slice(0,2).join(" · "),sub,cols,rs,esRk?r=>r.PUESTO??filas.indexOf(r)+1:null),archivo+".xlsx")};
   pinta()}
 
 /* ---------- vistas ---------- */
@@ -323,7 +377,7 @@ function diaAsesor(cont,c){const d=window.PANEL[c];if(!d){cont.innerHTML='<div c
    ${dias.length?`<div class="card gap"><div class="bar"><h3>Asesor por día</h3><select id="que" aria-label="Qué mostrar"><option value="VENTAS">Ventas</option><option value="HORAS">Horas</option><option value="SPH">SPH</option></select></div><div class="tabla matriz" id="mx"></div></div>`:""}
    <div class="grid two gap"><div class="card" id="t2"></div><div class="card" id="t3"></div></div>
    <div class="card gap" id="t4"></div>${d.excel?`<p class="pie">Respaldo: <a class="btn" href="${esc(d.excel)}">Excel del informe</a></p>`:""}`;
-  const el=i=>document.getElementById(i),nom=NOMBRES[c];
+  const el=i=>document.getElementById(i),nom=NOMBRES[c],mes=delMes(d.ultimo_dia);
   barras(el("g1"),d.diario,"VENTAS",nf,"Ventas por día");linea(el("g2"),d.diario,"SPH",n2,"SPH por día");
   const cu=v=>v?`<span class="badge ${v==="Q1"?"q1":v==="Q4"?"q4":""}">${v}</span>`:"–";
   if(dias.length){
@@ -333,12 +387,12 @@ function diaAsesor(cont,c){const d=window.PANEL[c];if(!d){cont.innerHTML='<div c
     el("que").onchange=mx;mx()}
   const rk=[["PUESTO","#"],["AGENTE","Agente"],["NOMBRE","Nombre"],["COORDINADOR","Coordinador"],["VENTAS","Ventas",v=>f(v,nf)],["HORAS","Horas",v=>f(v,n1)],["DIAS","Días",v=>f(v,nf)],["SPH","SPH",v=>f(v,n2)],["CUARTIL","Cuartil",cu]];
   if(d.ranking.some(r=>r.CUMPLIMIENTO!=null))rk.push(["CUMPLIMIENTO","Cumpl. meta SPH",pc]);
-  tabla(el("t1"),d.ranking,rk,`Ranking del mes · ${nom}`);
-  tabla(el("t2"),d.coordinadores,[["COORDINADOR","Coordinador"],["ASESORES","Asesores",v=>f(v,nf)],["VENTAS","Ventas",v=>f(v,nf)],["HORAS","Horas",v=>f(v,n1)],["SPH","SPH",v=>f(v,n2)]],`Coordinadores · ${nom}`);
+  tabla(el("t1"),d.ranking,rk,`Ranking del mes · ${nom}`,mes);
+  tabla(el("t2"),d.coordinadores,[["COORDINADOR","Coordinador"],["ASESORES","Asesores",v=>f(v,nf)],["VENTAS","Ventas",v=>f(v,nf)],["HORAS","Horas",v=>f(v,n1)],["SPH","SPH",v=>f(v,n2)]],`Coordinadores · ${nom}`,mes);
   const dc=[["DIA","Día",v=>dm(v)],["VENTAS","Ventas",v=>f(v,nf)],["HORAS","Horas",v=>f(v,n1)],["AGENTES","Asesores",v=>f(v,nf)],["SPH","SPH",v=>f(v,n2)]];
   if(d.diario.some(r=>r.LLAMADAS))dc.push(["LLAMADAS","Llamadas",v=>f(v,nf)],["CONVERSION","Conversión",pc]);
-  tabla(el("t3"),d.diario,dc.concat(pr.map(p=>[p,p,v=>f(v,nf)])),`Resumen diario · ${nom}`);
-  tabla(el("t4"),d.alertas,[["DIA","Día",v=>v?dm(v):"Mes"],["AGENTE","Agente"],["NOMBRE","Nombre"],["COORDINADOR","Coordinador"],["ALERTA","Alerta",v=>`<span style="text-align:left;display:block">${esc(v)}</span>`]],`Alertas · ${nom}`)}
+  tabla(el("t3"),d.diario,dc.concat(pr.map(p=>[p,p,v=>f(v,nf)])),`Resumen diario · ${nom}`,mes);
+  tabla(el("t4"),d.alertas,[["DIA","Día",v=>v?dm(v):"Mes"],["AGENTE","Agente"],["NOMBRE","Nombre"],["COORDINADOR","Coordinador"],["ALERTA","Alerta",v=>`<span style="text-align:left;display:block">${esc(v)}</span>`]],`Alertas · ${nom}`,mes)}
 
 /* ---------- de cuando es cada dato ---------- */
 const hoyPeru=()=>new Date(Date.now()-5*3600e3).toISOString().slice(0,10);
@@ -469,10 +523,10 @@ function consuntiva(cont,c,dia){const q0=window.CONSUNTIVA[CLAVE[c]],q=q0&&conRi
     ricCuadro(el("ct"),CLAVE[c],d,ne,()=>consuntiva(cont,c,d.dia));
     const av=[d.sin_horas.length?`Con ventas y sin horas en el sistema: ${d.sin_horas.map(nombre).join("; ")}.`:"",d.largas.length?`Más de 14 horas, posible sesión abierta: ${d.largas.map(a=>{const h=d.filas.find(x=>x.a===a).h;return `${nombre(a)} (${n1.format(h)} h)`}).join("; ")}.`:"",cero.length?`Sin ventas ni horas ese día: ${cero.map(nombre).join("; ")}.`:""].filter(Boolean);
     el("cx").innerHTML=av.length?`<div class="sub">${av.join("<br>")}</div>`:"";
-    tabla(el("c1"),d.filas.map(fila).sort((a,b)=>b.VENTAS-a.VENTAS||b.HORAS-a.HORAS),cols(),`Consuntiva del ${dm(d.dia)} · ${nom}`)};
+    tabla(el("c1"),d.filas.map(fila).sort((a,b)=>b.VENTAS-a.VENTAS||b.HORAS-a.HORAS),cols(),`Consuntiva del ${dm(d.dia)} · ${nom}`,delMes(d.dia).replace("Del 1 al ","Día "))};
   el("cd").value=dia||(D.find(d=>d.ventas)||D[0]).dia;el("cd").onchange=ver;ver();
-  tabla(el("c2"),q.acumulado.map(fila).sort((a,b)=>b.VENTAS-a.VENTAS||b.HORAS-a.HORAS),cols(["DIAS","Días",v=>f(v,nf)]),`Acumulado del mes · ${nom}${P.length&&ult.length?` · RIC solo de ${ult.length===1?"1 día":ult.length+" días"} (${ult.map(dm).join(", ")})`:""}`);
-  tabla(el("c3"),D.map(d=>({DIA:d.dia,RIC:d.ric,XV:d.ric&&d.ventas?d.ric/d.ventas:null,VENTAS:d.ventas,HORAS:d.horas,SPH:d.horas?d.ventas/d.horas:null,CONECTADOS:d.conectados,CONVENTA:d.con_venta})),[["DIA","Día",v=>dm(v)],["RIC","RIC total",(v,r)=>v?e2(v):r.VENTAS?'<span class="aviso">Pendiente</span>':"–"],["XV","RIC por venta",e2],["VENTAS","Ventas",v=>f(v,nf)],["HORAS","Horas",v=>f(v,n2)],["SPH","SPH",v=>f(v,n2)],["CONECTADOS","Conectados",v=>f(v,nf)],["CONVENTA","Con venta",v=>f(v,nf)]],`Días del mes · ${nom}`)}
+  tabla(el("c2"),q.acumulado.map(fila).sort((a,b)=>b.VENTAS-a.VENTAS||b.HORAS-a.HORAS),cols(["DIAS","Días",v=>f(v,nf)]),`Acumulado del mes · ${nom}${P.length&&ult.length?` · RIC solo de ${ult.length===1?"1 día":ult.length+" días"} (${ult.map(dm).join(", ")})`:""}`,delMes(D[0].dia));
+  tabla(el("c3"),D.map(d=>({DIA:d.dia,RIC:d.ric,XV:d.ric&&d.ventas?d.ric/d.ventas:null,VENTAS:d.ventas,HORAS:d.horas,SPH:d.horas?d.ventas/d.horas:null,CONECTADOS:d.conectados,CONVENTA:d.con_venta})),[["DIA","Día",v=>dm(v)],["RIC","RIC total",(v,r)=>v?e2(v):r.VENTAS?'<span class="aviso">Pendiente</span>':"–"],["XV","RIC por venta",e2],["VENTAS","Ventas",v=>f(v,nf)],["HORAS","Horas",v=>f(v,n2)],["SPH","SPH",v=>f(v,n2)],["CONECTADOS","Conectados",v=>f(v,nf)],["CONVENTA","Con venta",v=>f(v,nf)]],`Días del mes · ${nom}`,delMes(D[0].dia))}
 
 /* ---------- una campana: cinco vistas, cada una con su sello ---------- */
 const VISTAS=[["control","Control del mes"],["hoy","Hoy por hora"],["obj","Objetivos"],["cons","Consuntiva"],["dia","Por día y asesor"],["datos","Descargas y cuadre"]];let vista="";
