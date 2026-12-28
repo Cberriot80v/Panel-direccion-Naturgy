@@ -23,7 +23,7 @@ El buzón es "Cualquier usuario" porque el bot no puede iniciar sesión en Googl
 
 ## Panel y dashboard para el equipo (opcional)
 
-En el bot, opción **W** y luego **E**. Se cambia el código y se crea una tercera implementación con acceso **Cualquier usuario de tu empresa**. La dirección sola abre el panel completo, **con importes**, a cualquier cuenta del mismo dominio de empresa que el dueño, solo para ver. Con `?v=` abre el corte por hora de una campaña (`equipo.html`), sin importes. Los dos enlaces llegan al grupo con cada corte. Para dejar de compartirlo, archiva esa implementación.
+En el bot, opción **W** y luego **E**. Se cambia el código y se crea una tercera implementación con acceso **Cualquier usuario de tu empresa**. La dirección sola abre el panel completo, **con importes**, a cualquier cuenta del mismo dominio de empresa que el dueño, solo para ver. Con `?v=` abre el corte por hora de una campaña (`equipo.html`), sin importes. Al grupo llega un solo enlace, el del panel completo, con cada corte y con el aviso del ranking. Para dejar de compartirlo, archiva esa implementación.
 
 ## Cambios
 
