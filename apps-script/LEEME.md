@@ -27,7 +27,7 @@ En el bot, opción **W** y luego **E**. Se cambia el código y se crea una terce
 
 ## El RIC, sin descargas
 
-El dueño escribe el RIC del día en la consuntiva del panel web. Se guarda en las propiedades del script y el bot lo recoge por el buzón en su siguiente vuelta, lo pasa a `RIC_DIARIO.xlsx` y lo borra de ahí. El servidor solo lo acepta del dueño; el resto de la empresa lo ve, pero no lo escribe.
+El dueño escribe el RIC del día en la consuntiva del panel web. Se guarda en las propiedades del script y el bot lo recoge por el buzón en su siguiente vuelta, lo pasa a `RIC_DIARIO.xlsx` y lo borra de ahí. El servidor solo lo acepta del dueño y de los correos que él ponga en `quien_escribe_ric.txt`, en su PC (nunca en este repositorio); el resto de la empresa lo ve, pero no lo escribe.
 
 Necesita el código nuevo en las **dos** implementaciones, la del equipo y el buzón, porque cada una se queda con la versión con la que se publicó. La opción **W > E > R** guía los dos pasos y lo comprueba (**W > B** repite solo el del buzón). Mientras el buzón siga con el código anterior, el panel baja un archivo como antes.
 

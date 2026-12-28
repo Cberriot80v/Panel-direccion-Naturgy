@@ -1,5 +1,5 @@
 /**
- * PANEL NATURGY EN APPS SCRIPT - VERSION EQUIPO 2
+ * PANEL NATURGY EN APPS SCRIPT - VERSION EQUIPO 3
  * ============================
  *   Diseño  GitHub (apps-script/panel.html) --> este script lo recoge solo --> pagina web de Google
  *   Datos   Bot de Descargas (tu PC) --> doPost con clave --> se guardan comprimidos dentro de este script
@@ -16,8 +16,9 @@
  *   Equipo (opcional, opcion W > E)  acceso "Cualquier usuario de tu empresa". La direccion sola abre el panel
  *   completo, con importes, para ver. Con ?v=<clave de campaña> abre solo el corte por hora de esa campaña.
  *
- *   RIC  lo escribe el dueño en el panel --> espera aqui, en ric|<campaña> --> el bot lo recoge por el buzon y lo borra.
+ *   RIC  lo escriben en el panel el dueño y quien el diga (quien_escribe_ric.txt, en su PC) --> espera aqui, en ric|<campaña> --> el bot lo recoge por el buzon y lo borra.
  */
+const VERSION = 'EQUIPO 3';           // la misma de la linea 2; el dueño la ve con ?version=1
 const CLAVE_BOT = 'LA_PONE_EL_BOT';  // en GitHub se queda asi: la clave de verdad nunca se sube
 const PAGINA_EQUIPO = '';            // la pone el bot: copia de equipo.html, por si aun no esta en GitHub
 const REPO = 'cberriot80v/panel-direccion-naturgy';
@@ -50,7 +51,8 @@ function doPost(e) {
     if (CLAVE_BOT.length < 32 || typeof b.clave !== 'string' || !iguales_(b.clave, CLAVE_BOT)) return json_({ ok: false, error: 'clave' });
     if (b.accion === 'probar') {
       if (b.ric === true) PropertiesService.getScriptProperties().setProperty('RIC_BOT', '1');   // este bot sabe recogerlo: el panel ya puede guardarlo aqui
-      return json_({ ok: true, app: 'panel-naturgy', archivos: sellos_(true), ric: conCerrojo_(ricEnEspera_) });
+      if (Array.isArray(b.editores)) PropertiesService.getScriptProperties().setProperty('RIC_EDITORES', b.editores.slice(0, 20).join(' ').toLowerCase());
+      return json_({ ok: true, app: 'panel-naturgy', archivos: sellos_(true), ric: conCerrojo_(ricEnEspera_), editores: editores_() });
     }
     if (b.accion === 'ric_recogido') return json_(conCerrojo_(() => ricQuitar_(b.dias || {})));
     if (b.accion === 'quitar_importes') return json_(conCerrojo_(() => {
@@ -75,10 +77,18 @@ function guardar_(archivos) {
   });
 }
 
-/* ======================================================= RIC: el dueño lo escribe en el panel y el bot lo recoge */
+/* ======================================================= RIC: se escribe en el panel y el bot lo recoge */
+function editores_() { return (PropertiesService.getScriptProperties().getProperty('RIC_EDITORES') || '').split(' ').filter(String); }
+
+/** El dueño, y las cuentas de su empresa que el haya puesto en su bot. */
+function escribeRic_() {
+  const v = visita_();
+  return v === 'dueño' || (v === 'equipo' && editores_().indexOf(Session.getActiveUser().getEmail().toLowerCase()) >= 0);
+}
+
 /** Desde el panel. cambios = {dia: importe, o null para quitarlo}; tras = momento del ultimo que ya conoce el panel. */
 function guardarRic(campana, cambios, tras) {
-  if (visita_() !== 'dueño') throw new Error('sin acceso');
+  if (!escribeRic_()) throw new Error('sin acceso');
   if (!Object.prototype.hasOwnProperty.call(CAMPANAS, campana)) throw new Error('campaña desconocida');
   const dias = Object.keys(cambios || {});
   if (!dias.length || dias.length > 62) throw new Error('nada que guardar');
@@ -122,8 +132,9 @@ function doGet(e) {
   if (v) return equipo_(String(v));
   const quien = visita_();
   if (!quien) return HtmlService.createHtmlOutput('<p style="font-family:sans-serif;padding:24px">Esta cuenta de Google no tiene acceso a este panel. Ábrelo en un navegador donde solo tengas tu cuenta de la empresa.</p>').setTitle('Panel Naturgy');
+  if (quien === 'dueño' && e && e.parameter && e.parameter.version) return HtmlService.createHtmlOutput('<div style="font-family:sans-serif;padding:40px;font-size:28px"><b>VERSION ' + VERSION + '</b><p style="font-size:18px">Vuelve a la ventana negra del bot y contesta.</p></div>').setTitle('Version ' + VERSION);
   const d = datos_(quien !== 'invitado'), web = '<script>window.WEB=' + enHtml_(JSON.stringify({
-    sello: d.sello, lector: quien !== 'dueño', ir: String(e && e.parameter && e.parameter.ir || ''),
+    sello: d.sello, lector: !escribeRic_(), ir: String(e && e.parameter && e.parameter.ir || ''),
     ric: PropertiesService.getScriptProperties().getProperty('RIC_BOT') === '1'
   })) + ';Object.assign(window,' + enHtml_(d.json) + ');window.PANEL=window.PANEL||{};</script>';
   const html = panel_().replace(/<!--DATOS-->[\s\S]*?<!--\/DATOS-->/, () => web);
