@@ -312,19 +312,21 @@ function excel(nombre,sub,cols,filas,puesto){
     return id(S,`<xf numFmtId="${nu}" fontId="${fu}" fillId="${re}" borderId="${bo}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${o.a||"left"}" vertical="center"${o.w?' wrapText="1"':""}${o.s||o.a==="right"?' indent="1"':""}/></xf>`)};
   est();const n=cols.length,u=L(n-1),H=4,ini=H+1,fin=H+filas.length;
   const txt=(ref,t,s)=>t===""?`<c r="${ref}" s="${s}"/>`:`<c r="${ref}" s="${s}" t="inlineStr"><is><t>${X(t)}</t></is></c>`,llena=(f,s,t)=>cols.map((_,i)=>txt(L(i)+f,i?"":t,s)).join("");
-  const alin=i=>cols[i][0]==="PUESTO"||["CUARTIL","DIA"].includes(cols[i][0])?"center":num[i]?"right":"left";
+  const alin=i=>cols[i][0]==="PUESTO"||["CUARTIL","CUARTIL_B","DIA"].includes(cols[i][0])?"center":num[i]?"right":"left";
   let x=`<row r="1" ht="36" customHeight="1">${llena(1,est({b:1,t:18,c:"FFFFFF",r:"E8762D",s:1}),nombre)}</row><row r="2" ht="22" customHeight="1">${llena(2,est({t:11,c:"F3E9E2",r:"3A3330",s:1}),sub)}</row><row r="3" ht="8" customHeight="1"/>`;
   x+=`<row r="${H}" ht="30" customHeight="1">${cols.map((c,i)=>txt(L(i)+H,c[1],est({b:1,c:"FFFFFF",r:"5A4F49",a:alin(i),w:1}))).join("")}</row>`;
   const MED={1:"F6C945",2:"CFD3D8",3:"E0A36B"},CUA={Q1:["17703A","DDF1E3"],Q4:["B3261E","FBE3E0"]};
   filas.forEach((r,j)=>{const f=ini+j,p=puesto?puesto(r):0,fondo=p&&p<4?"FFF6E3":j%2?"FAF7F4":"";
     x+=`<row r="${f}" ht="19" customHeight="1">${cols.map((c,i)=>{const v=val(r,c[0]),ref=L(i)+f,o={l:1,a:alin(i),f:fmt[i],r:fondo,b:(p&&p<4)||c[0]==="VENTAS"};
-      if(c[0]==="PUESTO"&&MED[p]){o.r=MED[p]}if(c[0]==="CUARTIL"&&CUA[v]){[o.c,o.r]=CUA[v];o.b=1}if(c[0]==="ALERTA")o.w=0;
+      if(c[0]==="PUESTO"&&MED[p]){o.r=MED[p]}if(c[0].startsWith("CUARTIL")&&CUA[v]){[o.c,o.r]=CUA[v];o.b=1}if(c[0]==="ALERTA")o.w=0;
       if(c[0]==="DIA")return v?`<c r="${ref}" s="${est(o)}"><v>${Date.parse(v.slice(0,10)+"T00:00:00Z")/864e5+25569}</v></c>`:txt(ref,"Mes",est(o));
       return typeof v==="number"&&isFinite(v)?`<c r="${ref}" s="${est(o)}"><v>${v}</v></c>`:txt(ref,v==null?"":v,est({...o,f:""}))}).join("")}</row>`});
   /* total con formulas: cambia solo si se filtra en Excel */
-  const suma=k=>filas.reduce((a,r)=>a+(+r[k]||0),0),SIN=["PUESTO","SPH","XV","CUMPLIMIENTO","CONVERSION","DIAS","CONECTADOS","CONVENTA","AGENTES"],tot=iv>=0&&filas.length>1,g=fin+1;
+  const suma=k=>filas.reduce((a,r)=>a+(+r[k]||0),0),SIN=["PUESTO","SPH","REDENCION","REDENCION_B","XV","CUMPLIMIENTO","CONVERSION","DIAS","CONECTADOS","CONVENTA","AGENTES"],tot=iv>=0&&filas.length>1,g=fin+1;
   if(tot)x+=`<row r="${g}" ht="24" customHeight="1">${cols.map((c,i)=>{const o={b:1,r:"F3E9E2",l:2,a:alin(i),f:fmt[i]},ref=L(i)+g;
       if(c[0]==="SPH"&&ih>=0)return `<c r="${ref}" s="${est(o)}"><f>IF(${L(ih)+g}=0,0,${L(iv)+g}/${L(ih)+g})</f><v>${suma("HORAS")?suma("VENTAS")/suma("HORAS"):0}</v></c>`;
+      const de={REDENCION:"VENTAS",REDENCION_B:"VENTAS_B"}[c[0]],id=cols.findIndex(y=>y[0]===de),il=cols.findIndex(y=>y[0]==="LLAMADAS");
+      if(de&&id>=0&&il>=0)return `<c r="${ref}" s="${est(o)}"><f>IF(${L(il)+g}=0,0,${L(id)+g}/${L(il)+g})</f><v>${suma("LLAMADAS")?suma(de)/suma("LLAMADAS"):0}</v></c>`;
       if(num[i]&&!SIN.includes(c[0]))return `<c r="${ref}" s="${est(o)}"><f>SUBTOTAL(109,${L(i)+ini}:${L(i)+fin})</f><v>${suma(c[0])}</v></c>`;
       return txt(ref,i===(cols[0][0]==="PUESTO"?1:0)?"TOTAL":"",est({...o,f:"",a:"left"}))}).join("")}</row>`;
   const ancho=cols.map((c,i)=>{const l=Math.max(...filas.map(r=>{const v=val(r,c[0]);return typeof v==="number"?(num[i]?nf.format(v).length+(fmt[i].includes(".0")?3:0)+(fmt[i].includes("€")?2:0):3):String(v??"").replace(/ +/g," ").length}),0);return c[0]==="DIA"?13:Math.min(70,Math.max(c[0]==="PUESTO"?6:num[i]?11:9,l+4,Math.min(16,c[1].length+3)))});
@@ -385,7 +387,9 @@ function diaAsesor(cont,c){const d=window.PANEL[c];if(!d){cont.innerHTML='<div c
     const orden=[...dias].reverse(),mx=()=>{const q=el("que").value,val=(v,h)=>q==="VENTAS"?f(v,nf):q==="HORAS"?f(h,n1):h?f(v/h,n2):"–";
       el("mx").innerHTML=`<table class="ctl"><thead><tr><th>Asesor</th>${orden.map(x=>`<th>${dm(x)}</th>`).join("")}<th>Mes</th></tr></thead><tbody>${Object.values(as).sort((a,b)=>b.V-a.V).map(a=>`<tr><td>${esc(a.n)}</td>${orden.map(x=>`<td>${a.d[x]?val(a.d[x].VENTAS,a.d[x].HORAS):""}</td>`).join("")}<td><b>${val(a.V,a.H)}</b></td></tr>`).join("")}</tbody></table>`};
     el("que").onchange=mx;mx()}
-  const rk=[["PUESTO","#"],["AGENTE","Agente"],["NOMBRE","Nombre"],["COORDINADOR","Coordinador"],["VENTAS","Ventas",v=>f(v,nf)],["HORAS","Horas",v=>f(v,n1)],["DIAS","Días",v=>f(v,nf)],["SPH","SPH",v=>f(v,n2)],["CUARTIL","Cuartil",cu]];
+  /* Inbound: manda la redencion (ventas / llamadas atendidas por el asesor), con un cuartil por la global y otro por Cuida o SVA */
+  const red=d.grupo_b&&d.ranking.some(r=>r.REDENCION!=null),gb=d.grupo_b;
+  const rk=[["PUESTO","#"],["AGENTE","Agente"],["NOMBRE","Nombre"],["COORDINADOR","Coordinador"],["VENTAS","Ventas",v=>f(v,nf)],...(red?[["VENTAS_B",`Ventas ${gb}`,v=>f(v,nf)],["LLAMADAS","Llamadas",v=>f(v,nf)],["REDENCION","Redención global",p1],["CUARTIL","Cuartil global",cu],["REDENCION_B",`Redención ${gb}`,p1],["CUARTIL_B",`Cuartil ${gb}`,cu]]:[]),["HORAS","Horas",v=>f(v,n1)],["DIAS","Días",v=>f(v,nf)],["SPH","SPH",v=>f(v,n2)],...(red?[]:[["CUARTIL","Cuartil",cu]])];
   if(d.ranking.some(r=>r.CUMPLIMIENTO!=null))rk.push(["CUMPLIMIENTO","Cumpl. meta SPH",pc]);
   tabla(el("t1"),d.ranking,rk,`Ranking del mes · ${nom}`,mes);
   tabla(el("t2"),d.coordinadores,[["COORDINADOR","Coordinador"],["ASESORES","Asesores",v=>f(v,nf)],["VENTAS","Ventas",v=>f(v,nf)],["HORAS","Horas",v=>f(v,n1)],["SPH","SPH",v=>f(v,n2)]],`Coordinadores · ${nom}`,mes);
