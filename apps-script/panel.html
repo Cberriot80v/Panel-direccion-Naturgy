@@ -207,6 +207,8 @@ button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible
 <script src="datos/objetivos_EMISION_COR.js" onerror="0"></script>
 <script src="datos/objetivos_YA_CLIENTE.js" onerror="0"></script>
 <script src="datos/objetivos_IN_VTR.js" onerror="0"></script>
+<script src="datos/seguimiento_IN_COR.js" onerror="0"></script>
+<script src="datos/seguimiento_IN_VTR.js" onerror="0"></script>
 <script src="datos/corte_estado.js" onerror="0"></script>
 <script src="datos/estado.js" onerror="0"></script>
 <script src="datos/abrir.js" onerror="0"></script>
@@ -217,7 +219,7 @@ button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible
 const ORDEN=["Naturgy_In_Cor","Naturgy_Emision_Cor","Naturgy_Ya_Cliente","Naturgy_In_VTR"];
 const NOMBRES={Naturgy_In_Cor:"In COR",Naturgy_Emision_Cor:"Emisión COR",Naturgy_Ya_Cliente:"Ya Cliente",Naturgy_In_VTR:"In VTR"};
 const CLAVE={Naturgy_In_Cor:"IN_COR",Naturgy_Emision_Cor:"EMISION_COR",Naturgy_Ya_Cliente:"YA_CLIENTE",Naturgy_In_VTR:"IN_VTR"};
-for(const v of ["CUADRE","CORTES","CONTROL","CONSUNTIVA","OBJETIVOS","CORTE_ESTADO"])window[v]=window[v]||{};
+for(const v of ["CUADRE","CORTES","CONTROL","CONSUNTIVA","OBJETIVOS","SEGUIMIENTO","CORTE_ESTADO"])window[v]=window[v]||{};
 let EST,conMes,camps;
 const corteDe=c=>window.CORTES[CLAVE[c]],estDe=c=>EST.campanas[CLAVE[c]];
 function situar(){EST=window.ESTADO||{campanas:{}};conMes=ORDEN.filter(c=>window.PANEL[c]);camps=ORDEN.filter(c=>window.PANEL[c]||corteDe(c)||estDe(c))}
@@ -285,7 +287,7 @@ function linea_(cont,datos,campo,fmt,titulo){
 function nice(max){const p=Math.pow(10,Math.floor(Math.log10(max))),st=[1,2,2.5,5,10].map(x=>x*p).find(x=>max/x<=5)||p*10;const t=[];for(let v=0;v<=max+st*0.999;v+=st)t.push(+v.toFixed(6));return t.length<2?[0,st]:t}
 function hover(cont,datos,campo,fmt){const tip=cont.querySelector(".tip");
   cont.querySelectorAll("rect[data-i]").forEach(r=>{r.addEventListener("mousemove",e=>{const d=datos[+r.dataset.i],b=cont.getBoundingClientRect();
-    tip.innerHTML=`<b>${dm(d.DIA)}</b><br>Ventas ${f(d.VENTAS,nf)} · Horas ${f(d.HORAS,n1)}<br>SPH ${f(d.SPH,n2)} · Asesores ${f(d.AGENTES,nf)}`;
+    tip.innerHTML=d.TIP||`<b>${dm(d.DIA)}</b><br>Ventas ${f(d.VENTAS,nf)} · Horas ${f(d.HORAS,n1)}<br>SPH ${f(d.SPH,n2)} · Asesores ${f(d.AGENTES,nf)}`;
     tip.style.display="block";tip.style.left=Math.min(e.clientX-b.left+12,b.width-170)+"px";tip.style.top=(e.clientY-b.top-10)+"px"});
     r.addEventListener("mouseleave",()=>tip.style.display="none")})}
 function spark(datos){const W=280,H=44,max=Math.max(1,...datos.map(r=>r.VENTAS||0)),bw=W/Math.max(datos.length,1);
@@ -322,12 +324,12 @@ function excel(nombre,sub,cols,filas,puesto){
       if(c[0]==="DIA")return v?`<c r="${ref}" s="${est(o)}"><v>${Date.parse(v.slice(0,10)+"T00:00:00Z")/864e5+25569}</v></c>`:txt(ref,"Mes",est(o));
       return typeof v==="number"&&isFinite(v)?`<c r="${ref}" s="${est(o)}"><v>${v}</v></c>`:txt(ref,v==null?"":v,est({...o,f:""}))}).join("")}</row>`});
   /* total con formulas: cambia solo si se filtra en Excel */
-  const suma=k=>filas.reduce((a,r)=>a+(+r[k]||0),0),SIN=["PUESTO","SPH","REDENCION","REDENCION_B","XV","CUMPLIMIENTO","CONVERSION","DIAS","CONECTADOS","CONVENTA","AGENTES"],tot=iv>=0&&filas.length>1,g=fin+1;
+  const suma=k=>filas.reduce((a,r)=>a+(+r[k]||0),0),SIN=["PUESTO","SPH","REDENCION","REDENCION_B","XV","CUMPLIMIENTO","CONVERSION","DIAS","CONECTADOS","CONVENTA","AGENTES","TME"],tot=iv>=0&&filas.length>1,g=fin+1;
   if(tot)x+=`<row r="${g}" ht="24" customHeight="1">${cols.map((c,i)=>{const o={b:1,r:"F3E9E2",l:2,a:alin(i),f:fmt[i]},ref=L(i)+g;
       if(c[0]==="SPH"&&ih>=0)return `<c r="${ref}" s="${est(o)}"><f>IF(${L(ih)+g}=0,0,${L(iv)+g}/${L(ih)+g})</f><v>${suma("HORAS")?suma("VENTAS")/suma("HORAS"):0}</v></c>`;
       const de={REDENCION:"VENTAS",REDENCION_B:"VENTAS_B"}[c[0]],id=cols.findIndex(y=>y[0]===de),il=cols.findIndex(y=>y[0]==="LLAMADAS");
       if(de&&id>=0&&il>=0)return `<c r="${ref}" s="${est(o)}"><f>IF(${L(il)+g}=0,0,${L(id)+g}/${L(il)+g})</f><v>${suma("LLAMADAS")?suma(de)/suma("LLAMADAS"):0}</v></c>`;
-      if(num[i]&&!SIN.includes(c[0]))return `<c r="${ref}" s="${est(o)}"><f>SUBTOTAL(109,${L(i)+ini}:${L(i)+fin})</f><v>${suma(c[0])}</v></c>`;
+      if(num[i]&&!SIN.includes(c[0])&&!fmt[i].includes("%"))return `<c r="${ref}" s="${est(o)}"><f>SUBTOTAL(109,${L(i)+ini}:${L(i)+fin})</f><v>${suma(c[0])}</v></c>`;
       return txt(ref,i===(cols[0][0]==="PUESTO"?1:0)?"TOTAL":"",est({...o,f:"",a:"left"}))}).join("")}</row>`;
   const ancho=cols.map((c,i)=>{const l=Math.max(...filas.map(r=>{const v=val(r,c[0]);return typeof v==="number"?(num[i]?nf.format(v).length+(fmt[i].includes(".0")?3:0)+(fmt[i].includes("€")?2:0):3):String(v??"").replace(/ +/g," ").length}),0);return c[0]==="DIA"?13:Math.min(70,Math.max(c[0]==="PUESTO"?6:num[i]?11:9,l+4,Math.min(16,c[1].length+3)))});
   while(ancho.reduce((a,b)=>a+b,0)<Math.max(nombre.length*1.75,sub.length*1.05)+3)ancho[ancho.length-1]++;
@@ -568,12 +570,12 @@ function consuntiva(cont,c,dia){const q0=window.CONSUNTIVA[CLAVE[c]],q=q0&&conRi
   tabla(el("c3"),D.map(d=>({DIA:d.dia,RIC:d.ric,XV:d.ric&&d.ventas?d.ric/d.ventas:null,VENTAS:d.ventas,HORAS:d.horas,SPH:d.horas?d.ventas/d.horas:null,CONECTADOS:d.conectados,CONVENTA:d.con_venta})),[["DIA","Día",v=>dm(v)],["RIC","RIC total",(v,r)=>v?e2(v):r.VENTAS?'<span class="aviso">Pendiente</span>':"–"],["XV","RIC por venta",e2],["VENTAS","Ventas",v=>f(v,nf)],["HORAS","Horas",v=>f(v,n2)],["SPH","SPH",v=>f(v,n2)],["CONECTADOS","Conectados",v=>f(v,nf)],["CONVENTA","Con venta",v=>f(v,nf)]],`Días del mes · ${nom}`,delMes(D[0].dia))}
 
 /* ---------- una campana: cinco vistas, cada una con su sello ---------- */
-const VISTAS=[["control","Control del mes"],["hoy","Hoy por hora"],["obj","Objetivos"],["cons","Consuntiva"],["dia","Por día y asesor"],["datos","Descargas y cuadre"]];let vista="";
-function campana(c,v){const m=document.getElementById("main"),k=ctl(c),vs=VISTAS.filter(x=>x[0]!=="control"||k);if(!vs.some(x=>x[0]===v))v=vs[0][0]==="hoy"?"dia":vs[0][0];vista=v;
+const VISTAS=[["control","Control del mes"],["hoy","Hoy por hora"],["obj","Objetivos"],["cons","Consuntiva"],["seg","Seguimiento VDN"],["dia","Por día y asesor"],["datos","Descargas y cuadre"]];let vista="";
+function campana(c,v){const m=document.getElementById("main"),k=ctl(c),vs=VISTAS.filter(x=>(x[0]!=="control"||k)&&(x[0]!=="seg"||/In_(Cor|VTR)$/.test(c)));if(!vs.some(x=>x[0]===v))v=vs[0][0]==="hoy"?"dia":vs[0][0];vista=v;
   m.innerHTML=`<div class="subnav" role="tablist">${vs.map(x=>`<button role="tab" data-v="${x[0]}" aria-selected="${x[0]===v}">${x[1]}</button>`).join("")}</div>
-   ${v==="datos"||v==="obj"?"":`<div class="sellos">${v==="hoy"?selloHoy([c])+(corteDe(c)?notaHoy([c]):""):selloMes([c])}</div>`}<div id="v"></div>`;
+   ${v==="datos"||v==="obj"||v==="seg"?"":`<div class="sellos">${v==="hoy"?selloHoy([c])+(corteDe(c)?notaHoy([c]):""):selloMes([c])}</div>`}<div id="v"></div>`;
   m.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>ir(c+"/"+b.dataset.v));const sn=m.querySelector(".subnav"),ac=sn.querySelector("[aria-selected=true]");sn.scrollLeft=ac.offsetLeft-sn.offsetLeft-(sn.clientWidth-ac.offsetWidth)/2;const cont=document.getElementById("v");
-  if(v==="control")controlCampana(cont,k);else if(v==="hoy"){cont.innerHTML=CORTE.detalle(c);CORTE.enlazar(cont)}else if(v==="obj")objetivosCampana(cont,c);else if(v==="cons")consuntiva(cont,c);else if(v==="dia")diaAsesor(cont,c);else descargas(cont,[c])}
+  if(v==="control")controlCampana(cont,k);else if(v==="hoy"){cont.innerHTML=CORTE.detalle(c);CORTE.enlazar(cont)}else if(v==="obj")objetivosCampana(cont,c);else if(v==="cons")consuntiva(cont,c);else if(v==="seg")seguimiento(cont,c);else if(v==="dia")diaAsesor(cont,c);else descargas(cont,[c])}
 
 /* ---------- control contra el plan (solo en este PC) ---------- */
 const MES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
@@ -629,7 +631,7 @@ function porDia_(cont,k){const D=k.diario.filter(r=>r.plan||r.real),W=anchoDe(co
     if(r.plan)s+=`<line x1="${x-2}" x2="${x+a+2}" y1="${Y(r.plan.ingreso)}" y2="${Y(r.plan.ingreso)}" stroke="var(--surface-1)" stroke-width="5"/><line x1="${x-2}" x2="${x+a+2}" y1="${Y(r.plan.ingreso)}" y2="${Y(r.plan.ingreso)}" stroke="var(--plan)" stroke-width="2.5"/>`;
     s+=`<rect x="${m.l+i*bw}" y="${m.t}" width="${bw}" height="${h}" fill="transparent" data-i="${i}"/>`;if(i%cada(D.length,w)===0)s+=`<text x="${x+a/2}" y="${H-8}" text-anchor="middle">${dm(r.dia)}</text>`});
   pinta2(cont,s,D,r=>`<b>${dm(r.dia)}</b><br>${r.real?`Real ${eur(r.real.ingreso)}<br>`:""}${r.plan?`Plan ${eur(r.plan.ingreso)}`:"Sin plan"}${r.real&&r.plan?`<br>Cumplimiento ${p0(raz(r.real.ingreso,r.plan.ingreso))}`:""}`)}
-function pinta2(cont,s,D,txt,raya){cont.innerHTML=`<div class="ley"><span><i style="background:var(--series-1)"></i>Real</span><span><i ${raya?'class="raya"':'style="background:var(--plan)"'}></i>Plan</span></div><div class="chart">${s}</svg><div class="tip"></div></div>`;
+function pinta2(cont,s,D,txt,raya,ley=["Real","Plan"]){cont.innerHTML=`<div class="ley"><span><i style="background:var(--series-1)"></i>${ley[0]}</span><span><i ${raya?'class="raya"':'style="background:var(--plan)"'}></i>${ley[1]}</span></div><div class="chart">${s}</svg><div class="tip"></div></div>`;
   const g=cont.querySelector(".chart"),tip=g.querySelector(".tip");g.querySelectorAll("rect[data-i]").forEach(r=>{r.onmousemove=e=>{const b=g.getBoundingClientRect();tip.innerHTML=txt(D[+r.dataset.i]);tip.style.display="block";tip.style.left=Math.max(0,Math.min(e.clientX-b.left+12,b.width-170))+"px";tip.style.top=(e.clientY-b.top-10)+"px"};r.onmouseleave=()=>tip.style.display="none"})}
 const comp=(r,t)=>{const e=r==null||!isFinite(r)?"":r>=.9995?"bien":r>=.9?"ojo":"mal";return `<span class="est ${e}">${{bien:"▲",ojo:"●",mal:"▼"}[e]||""} ${t}</span>`};
 const signo=(v,t)=>comp(v==null?null:v>=0?1:0,t);
@@ -685,6 +687,44 @@ function controlCampana(cont,k){const P=[k.plan_dia||{},k.plan_fecha,k.plan_mes]
    <div class="grid two" style="margin-top:16px"><div class="card"><h3>Por qué va así</h3>${a.length?`<p>Lo que resta:</p><ul class="lista">${a.map(y=>`<li>${y[1]}</li>`).join("")}</ul>`:""}${b.length?`<p>Lo que ayuda:</p><ul class="lista">${b.map(y=>`<li>${y[1]}</li>`).join("")}</ul>`:""}${a.length+b.length?"":"<p>Todo está cerca del plan.</p>"}</div>
    <div class="card"><h3>Datos a revisar</h3>${k.avisos.length?`<ul class="lista">${k.avisos.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:"<p>Sin avisos.</p>"}</div></div>${controlDias(k,inb)}${k.excel?`<p class="pie">Respaldo: <a class="btn" href="${esc(k.excel)}">Excel del control</a></p>`:""}`;
   acumulado(document.getElementById("c1"),[k]);porDia(document.getElementById("c2"),k)}
+
+/* ---------- seguimiento VDN de los Inbound: lo mismo que el Excel de Covisian, dia a dia y por mes ---------- */
+/* en la web llega dentro del cuadre: asi no hay que cambiar el codigo pegado en Google */
+const segDe=c=>window.SEGUIMIENTO[CLAVE[c]]||(window.CUADRE[CLAVE[c]]||{}).seguimiento;
+function segFila(x){const e=(x.GAS||0)+(x.LUZ||0),v=e+(x.SVA||0),R=x.REC,A=x.ATEN;
+  return {...x,DESV:x.PREV?(R-x.PREV)/x.PREV:null,PV1:raz(x.V1,R),PV2:raz(x.V2,R),PIMP:x.IMP==null?null:raz(x.IMP,A),ABAN:A==null?null:R-A,NDA:raz(A,R),ENERGIA:e,VENTAS:v,RSW:raz(e,R),RSVA:raz(x.SVA||0,R),RED:raz(v,R),REDAT:raz(v,A)}}
+function segSuma(D){const t={DIAS:D.length};for(const k of ["PREV","REC","V1","V2","IMP","ATEN","GAS","LUZ","SVA","HORAS"])if(D.some(x=>x[k]!=null))t[k]=D.reduce((a,x)=>a+(x[k]||0),0);
+  if(D.some(x=>x.TME!=null))t.TME=D.reduce((a,x)=>a+(x.TME||0)*x.REC,0)/t.REC;return segFila(t)}
+function segGrafico(cont,D){dibujar(cont,()=>{const W=anchoDe(cont),H=240,m={t:14,r:8,b:26,l:48},w=W-m.l-m.r,h=H-m.t-m.b,tk=nice(Math.max(1,...D.map(r=>Math.max(r.PREV||0,r.REC)))),top=tk[tk.length-1],bw=w/D.length,Y=v=>m.t+h-v/top*h;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Llamadas recibidas y previstas de cada día">${DEF}`;
+  tk.forEach(t=>s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${ge.format(t)}</text>`);
+  D.forEach((r,i)=>{const x=m.l+i*bw+3,a=bw-6,y=Y(r.REC),z=Math.min(4,a/2,m.t+h-y);
+    s+=`<path d="M${x},${m.t+h}V${y+z}Q${x},${y} ${x+z},${y}H${x+a-z}Q${x+a},${y} ${x+a},${y+z}V${m.t+h}Z" class="ba" fill="url(#deg-barra)"/>`;
+    if(r.PREV)s+=`<line x1="${x-2}" x2="${x+a+2}" y1="${Y(r.PREV)}" y2="${Y(r.PREV)}" stroke="var(--surface-1)" stroke-width="5"/><line x1="${x-2}" x2="${x+a+2}" y1="${Y(r.PREV)}" y2="${Y(r.PREV)}" stroke="var(--plan)" stroke-width="2.5"/>`;
+    s+=`<rect x="${m.l+i*bw}" y="${m.t}" width="${bw}" height="${h}" fill="transparent" data-i="${i}"/>`;if(i%cada(D.length,w)===0)s+=`<text x="${x+a/2}" y="${H-8}" text-anchor="middle">${dm(r.DIA)}</text>`});
+  pinta2(cont,s,D,r=>`<b>${dm(r.DIA)}</b><br>Recibidas ${ge.format(r.REC)}<br>${r.PREV?`Previstas ${ge.format(r.PREV)}<br>Desviación ${p1(r.DESV)}`:"Sin previsión"}`,0,["Recibidas","Previstas"])})}
+function seguimiento(cont,c){const q=segDe(c),nom=NOMBRES[c],cor=c==="Naturgy_In_Cor",sva=cor?"Cuida":"SVA";
+  if(!q){cont.innerHTML='<div class="card vacio">Todavía no hay seguimiento de esta campaña. Usa la opción 1 o 7 del Bot de Descargas.</div>';return}
+  const D=q.diario.map(segFila),t=segSuma(D),u=D[D.length-1],an=q.cierres.filter(x=>x.MES<q.mes).pop(),pa=an&&segFila(an),nm=x=>MES[+x.slice(5,7)-1],g0=v=>v==null?"–":ge.format(v),no=(q.sin_horas||[]),
+   sinH=x=>no.length&&(x===t||no.includes(x.DIA));
+  const L=[["Llamadas previstas",x=>g0(x.PREV)],["Llamadas recibidas",x=>g0(x.REC)],["Desviación",x=>p1(x.DESV)],...(cor?[["VDN 10",x=>`${g0(x.V1)} (${p1(x.PV1)})`],["VDN 09",x=>`${g0(x.V2)} (${p1(x.PV2)})`],["Improcedentes sobre atendidas",x=>`${g0(x.IMP)} (${p1(x.PIMP)})`]]:[]),
+   ["Atendidas",x=>g0(x.ATEN)],["Abandonadas",x=>g0(x.ABAN)],["NDA (objetivo 95 %)",x=>x.NDA==null?"–":comp(x.NDA/.95,p1(x.NDA))],[cor?"Energía (gas y luz)":"SW (SWE y SWG)",x=>`${g0(x.ENERGIA)}`],[sva,x=>g0(x.SVA)],["Ventas realizadas",x=>`<b>${g0(x.VENTAS)}</b>`],
+   ["Redención suministro",x=>p1(x.RSW)],[`Redención ${sva}`,x=>p1(x.RSVA)],["Redención total, recibidas",x=>`<b>${p1(x.RED)}</b>`],["Redención total, atendidas",x=>p1(x.REDAT)],...(cor?[["TME (segundos)",x=>f(x.TME,n1)]]:[]),["Horas",x=>sinH(x)?'<span class="aviso">Pendiente</span>':f(x.HORAS,n1)]];
+  const cs=[u,t,...(pa?[pa]:[])],di=q.distintos||[],co=Object.entries(q.colas||{}),ct=co.reduce((a,x)=>a+x[1],0);
+  cont.innerHTML=`<div class="sellos"><span class="sello">Seguimiento hasta el ${dm(u.DIA)} <i>actualizado ${corto(q.generado)}</i></span></div>
+   ${(q.avisos||[]).map(a=>`<div class="nota">${esc(a[0].toUpperCase()+a.slice(1))}.</div>`).join("")}${no.length?`<div class="nota"><b>Horas por escribir en el Excel:</b> ${no.map(dm).join(", ")}.</div>`:""}
+   <div class="card"><h3>Cierre</h3><div class="tabla larga"><table class="ctl"><thead><tr><th></th><th>Día ${dm(u.DIA)}</th><th>${nm(q.mes)[0].toUpperCase()+nm(q.mes).slice(1)} (${t.DIAS} días)</th>${pa?`<th>${nm(an.MES)[0].toUpperCase()+nm(an.MES).slice(1)} (${an.DIAS} días)</th>`:""}</tr></thead><tbody>${L.map(l=>`<tr><td>${l[0]}</td>${cs.map(x=>`<td>${l[1](x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>
+   <div class="grid two gap"><div class="card"><h3>Llamadas recibidas y previstas</h3><div id="s1"></div></div><div class="card"><h3>Redención total por día (%)</h3><div class="chart" id="s2"></div></div></div>
+   ${co.length?`<div class="card gap"><h3>Por dónde entran las llamadas este mes</h3><div class="tabla"><table class="ctl"><thead><tr><th>Entrada</th><th>Recibidas</th><th>%</th></tr></thead><tbody>${co.map(x=>`<tr><td>${esc(x[0])}</td><td>${ge.format(x[1])}</td><td>${p1(x[1]/ct)}</td></tr>`).join("")}</tbody></table></div><p class="sub">Según el nombre de la cola de Amazon Connect. No se escribe en las columnas VDN 01, 02 y 04 del Excel.</p></div>`:""}
+   <div class="card gap" id="s3"></div><div class="card gap" id="s4"></div>
+   ${di.length?`<details class="card gap"><summary>Tu Excel y las descargas no coinciden en ${di.length} ${di.length===1?"dato":"datos"} escritos a mano</summary><p class="sub">Se queda lo que escribiste. Aquí solo se avisa.</p><div class="tabla"><table class="ctl"><thead><tr><th>Día</th><th>Dato</th><th>Tu Excel</th><th>Descargas</th></tr></thead><tbody>${di.map(x=>`<tr><td>${dm(x.DIA)}</td><td>${esc(x.QUE)}</td><td>${f(x.EXCEL,nf)}</td><td>${f(x.SISTEMA,nf)}</td></tr>`).join("")}</tbody></table></div></details>`:""}
+   <p class="pie">${cor?"Recibidas: llamadas a los números de la campaña dentro del horario, también las que se cortan antes de atenderse. Por eso no son las mismas que en el Control del mes. ":""}Los porcentajes del mes se calculan sobre el total, no son la media de los días.${q.excel?` Excel: <a class="btn" href="${esc(q.excel)}">${esc(q.archivo)}</a>`:""}</p>`;
+  const el=i=>document.getElementById(i),N=v=>f(v,nf),P=p1;
+  segGrafico(el("s1"),D);linea(el("s2"),D.map(r=>({DIA:r.DIA,R:r.RED==null?null:r.RED*100,TIP:`<b>${dm(r.DIA)}</b><br>Redención ${p1(r.RED)}<br>${ge.format(r.VENTAS)} ventas de ${ge.format(r.REC)} llamadas`})),"R",nf,"Redención total de cada día");
+  const cols=[["PREV","Previstas",N],["REC","Recibidas",N],["DESV","Desviación",P],...(cor?[["V1","VDN 10",N],["V2","VDN 09",N],["PV1","% VDN 10",P],["PV2","% VDN 09",P],["IMP","Improcedentes",N],["PIMP","% improced.",P]]:[]),["ATEN","Atendidas",N],["ABAN","Abandonadas",N],["NDA","NDA",P],
+   ...(cor?[["GAS","Gas",N],["LUZ","Luz",N]]:[["LUZ","SWE",N],["GAS","SWG",N]]),["SVA",sva,N],["VENTAS","Ventas",N],["RSW","Red. suministro",P],["RSVA",`Red. ${sva}`,P],["RED","Red. recibidas",P],["REDAT","Red. atendidas",P],...(cor?[["TME","TME (s)",v=>f(v,n1)]]:[]),["HORAS","Horas",v=>f(v,n1)]];
+  tabla(el("s3"),[...D].reverse(),[["DIA","Día",v=>dm(v)],...cols,...(cor?[["COM","Comerciales",N]]:[])],`Seguimiento VDN · ${nom}`,delMes(u.DIA));
+  tabla(el("s4"),q.cierres.map(x=>({...segFila(x),MES:nm(x.MES)+" "+x.MES.slice(0,4)})).reverse(),[["MES","Mes"],["DIAS","Días",N],...cols],`Cierre por mes · ${nom}`,q.mes.slice(0,4))}
 
 /* ---------- objetivos del trimestre: activaciones contra objetivo, las ventas van aparte ---------- */
 const g1=new Intl.NumberFormat("es-ES",{minimumFractionDigits:1,maximumFractionDigits:1,useGrouping:"always"});
