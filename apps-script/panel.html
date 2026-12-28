@@ -513,24 +513,33 @@ function cuadre(q){const F=q.filas,ms=[["VENTAS","Ventas",nf],["HORAS","Horas",n
   return `<div class="card gap"><h3>Cuadre día por día: archivo original contra panel</h3><div class="tabla larga"><table class="ctl"><thead><tr><th></th>${ms.map(m=>`<th class="gr" colspan="2">${m[1]}</th>`).join("")}<th class="in" colspan="2"></th></tr><tr><th>Día</th>${ms.map(()=>`<th class="in">Original</th><th>Panel</th>`).join("")}<th class="in izq">Estado</th><th class="izq">Nota</th></tr></thead><tbody>
    ${F.filter(r=>r.ESTADO!=="NO LABORABLE").map(r=>{const e=E[r.ESTADO];return `<tr><td>${dm(r.DIA)}</td>${ms.map(m=>`<td class="in">${f(r[m[0]+" ORIGINAL"],m[2])}</td><td>${f(r[m[0]+" INFORME"],m[2])}</td>`).join("")}<td class="in izq">${e?`<span class="est ${e[0]}">${e[1]} ${e[2]}</span>`:esc(r.ESTADO)}</td><td class="izq sub">${esc(r.NOTA)}</td></tr>`}).join("")}</tbody></table></div></div>`}
 
-/* ---------- RIC escrito a mano en el panel. Se ve al momento, queda en este navegador y baja un archivo que recoge el bot ---------- */
+/* ---------- RIC escrito a mano en el panel. Se ve al momento. En la web se guarda en el servidor (RICWEB) y el bot lo recoge de ahi;
+   en el PC queda en este navegador y baja un archivo que recoge el bot ---------- */
 const RIC_LS="ric_panel",ricMem={v:{}},ricBorr={};
 function ricGuardado(){try{return JSON.parse(localStorage.getItem(RIC_LS))||ricMem.v}catch{return ricMem.v}}
 /* 1.234,56 · 1234,56 · 1234.56 · 1.234 → numero; vacio → null (quitar); otra cosa → NaN */
 function ricNum(t){t=String(t).replace(/[€\s]/g,"");if(!t)return null;if(t.includes(",")||/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,"").replace(",",".");return /^\d+(\.\d+)?$/.test(t)&&+t>0?Math.round(t*100)/100:NaN}
 /* lo escrito aqui que el bot aun no ha recogido: desde que lo recoge, manda RIC_DIARIO.xlsx */
-function ricNuevo(k){const g=ricGuardado()[k]||{},q=window.CONSUNTIVA[k]||{},t=q.ric_t||{};return Object.fromEntries(Object.entries(g).filter(([d,x])=>!(t[d]>=x.t)))}
+const ricEnWeb=()=>!!(window.WEB&&window.WEB.ric&&!window.WEB.lector);
+function ricNuevo(k){const g={...ricGuardado()[k]},w=(window.RICWEB||{})[k]||{},q=window.CONSUNTIVA[k]||{},t=q.ric_t||{};for(const d in w)if(!(g[d]&&g[d].t>w[d].t))g[d]=w[d];return Object.fromEntries(Object.entries(g).filter(([d,x])=>!(t[d]>=x.t)))}
 function conRic(q,k){const nu=ricNuevo(k),pr=q.productos||[],r2=v=>Math.round(v*100)/100,ac={};
   const dias=q.dias.map(d=>{const ric=nu[d.dia]?nu[d.dia].v:d.ric;return{...d,ric,filas:d.filas.map(x=>{const r=ric&&d.ventas?x.v*ric/d.ventas:null;ac[x.a]=(ac[x.a]||0)+(r||0);return{...x,ric:r==null?null:r2(r)}})}});
   const hay=dias.some(d=>d.ric);return{...q,dias,acumulado:q.acumulado.map(x=>({...x,ric:hay?r2(ac[x.a]||0):null})),pendientes:dias.filter(d=>!d.ric&&d.ventas).map(d=>d.dia)}}
+/* tambien sube lo que quedara en este navegador de antes, para que nada dependa ya del archivo */
+function ricSubir(k,cambios){const nu=ricNuevo(k),w=(window.RICWEB||{})[k]||{},c={},ts=Object.values((window.CONSUNTIVA[k]||{}).ric_t||{});
+  for(const d in nu){ts.push(nu[d].t);if(!(w[d]&&w[d].t===nu[d].t))c[d]=nu[d].v}Object.assign(c,cambios);
+  return new Promise((si,no)=>google.script.run.withFailureHandler(no).withSuccessHandler(g=>{window.RICWEB={...window.RICWEB,[k]:g};
+    const l=ricGuardado();delete l[k];ricMem.v=l;try{localStorage.setItem(RIC_LS,JSON.stringify(l))}catch{}si()}).guardarRic(k,c,Math.max(0,...ts)))}
 function ricGuardar(k,cambios){const g=ricGuardado(),t=Date.now();g[k]=g[k]||{};for(const d in cambios)g[k][d]={v:cambios[d],t};ricMem.v=g;try{localStorage.setItem(RIC_LS,JSON.stringify(g))}catch{}
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({app:"panel-naturgy-ric",ric:g})],{type:"application/json"}));a.download=`RIC_NATURGY_${t}.json`;a.click()}
 /* el cuadrito de "RIC total": vale para el dia elegido. Lo que quede a medias se conserva al cambiar de dia */
 function ricCuadro(cont,k,d,num,repinta){const b=ricBorr[k]=ricBorr[k]||{},i=cont.querySelector("#ri"),bt=cont.querySelector("#rg"),av=cont.querySelector("#ra"),sin=d.dia in ricNuevo(k);if(!i)return;
   i.value=b[d.dia]??(d.ric?num.format(d.ric):"");
   const mira=()=>{const v=ricNum(i.value),malo=Number.isNaN(v),igual=v===(d.ric||null);i.setAttribute("aria-invalid",malo);if(igual)delete b[d.dia];else b[d.dia]=i.value;bt.disabled=malo||igual;
-    av.textContent=malo?"No es un importe. Ejemplo: 1.234,56":!igual?"Sin guardar: pulsa Guardar o Enter.":sin?"Guardado. El bot lo pasa al Excel en su próxima vuelta.":d.ric?"Guardado.":"Escribe aquí el RIC de este día."};
-  const guarda=()=>{mira();if(bt.disabled)return;delete b[d.dia];ricGuardar(k,{[d.dia]:ricNum(i.value)});repinta()};
+    av.textContent=malo?"No es un importe. Ejemplo: 1.234,56":!igual?"Sin guardar: pulsa Guardar o Enter.":sin?`Guardado. El bot lo ${ricEnWeb()?"recoge solo":"pasa al Excel"} en su próxima vuelta.`:d.ric?"Guardado.":"Escribe aquí el RIC de este día."};
+  const guarda=()=>{if(i.readOnly)return;mira();if(bt.disabled)return;const c={[d.dia]:ricNum(i.value)};
+    if(!ricEnWeb()){delete b[d.dia];ricGuardar(k,c);return repinta()}
+    i.readOnly=bt.disabled=true;av.textContent="Guardando…";ricSubir(k,c).then(()=>{delete b[d.dia];if(i.isConnected)repinta()},()=>{if(!i.isConnected)return;i.readOnly=bt.disabled=false;av.textContent="No se ha guardado. Pulsa Guardar otra vez."})};
   i.oninput=mira;i.onkeydown=e=>{if(e.key==="Enter")guarda()};bt.onclick=guarda;mira()}
 
 /* en la web, los compañeros miran pero no escriben el RIC */
@@ -548,7 +557,7 @@ function consuntiva(cont,c,dia){const q0=window.CONSUNTIVA[CLAVE[c]],q=q0&&conRi
    <p class="pie">RIC de cada asesor = sus ventas × RIC total del día ÷ ventas totales del día.${q.excel?` Respaldo: <a class="btn" href="${esc(q.excel)}">Excel de la consuntiva</a>`:""}</p>`;
   const el=i=>document.getElementById(i),ver=()=>{const d=D.find(x=>x.dia===el("cd").value),k=ctl(c),r=k&&(k.diario.find(x=>x.dia===d.dia)||{}).real;
     const hay=new Set(d.filas.map(x=>x.a)),cero=Object.keys(q.asesores).filter(a=>!hay.has(a));
-    el("ct").innerHTML=`<div class="kpis cons">${[["RIC total",lector()?(d.ric?e2(d.ric):d.ventas?"Pendiente":"–"):d.ventas?`<span class="ric${d.ric?"":" falta"}"><input id="ri" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="RIC total del ${dm(d.dia)} en euros"><button class="btn noimp" id="rg">Guardar</button></span>`:"–",`${!d.ventas?"Sin ventas ese día. ":lector()?"":'<span id="ra" role="status"></span><br>'}${r&&r.ingreso?`Según el consolidado: ${eur(r.ingreso)}`:""}${window.WEB&&!lector()&&d.ventas?"<br>Escríbelo desde el PC de los bots: desde el móvil no llega al Excel.":""}`],["RIC por venta",d.ric&&d.ventas?e2(d.ric/d.ventas):"–",""],["Ventas",f(d.ventas,nf),pr.map((p,i)=>[p,d.filas.reduce((a,x)=>a+x.p[i],0)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]+" "+nf.format(x[1])).slice(0,4).join(" · ")],["Horas",f(d.horas,n2),`${d.conectados} conectados`],["SPH",d.horas?n2.format(d.ventas/d.horas):"–",`${d.con_venta} con venta`]].map(x=>`<div><div class="l">${x[0]}</div><div class="v">${x[1]}</div><div class="l2">${x[2]}</div></div>`).join("")}</div>`;
+    el("ct").innerHTML=`<div class="kpis cons">${[["RIC total",lector()?(d.ric?e2(d.ric):d.ventas?"Pendiente":"–"):d.ventas?`<span class="ric${d.ric?"":" falta"}"><input id="ri" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="RIC total del ${dm(d.dia)} en euros"><button class="btn noimp" id="rg">Guardar</button></span>`:"–",`${!d.ventas?"Sin ventas ese día. ":lector()?"":'<span id="ra" role="status"></span><br>'}${r&&r.ingreso?`Según el consolidado: ${eur(r.ingreso)}`:""}${window.WEB&&!lector()&&!ricEnWeb()&&d.ventas?"<br>Escríbelo desde el PC de los bots: desde el móvil no llega al Excel.":""}`],["RIC por venta",d.ric&&d.ventas?e2(d.ric/d.ventas):"–",""],["Ventas",f(d.ventas,nf),pr.map((p,i)=>[p,d.filas.reduce((a,x)=>a+x.p[i],0)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]+" "+nf.format(x[1])).slice(0,4).join(" · ")],["Horas",f(d.horas,n2),`${d.conectados} conectados`],["SPH",d.horas?n2.format(d.ventas/d.horas):"–",`${d.con_venta} con venta`]].map(x=>`<div><div class="l">${x[0]}</div><div class="v">${x[1]}</div><div class="l2">${x[2]}</div></div>`).join("")}</div>`;
     ricCuadro(el("ct"),CLAVE[c],d,ne,()=>consuntiva(cont,c,d.dia));
     const av=[d.sin_horas.length?`Con ventas y sin horas en el sistema: ${d.sin_horas.map(nombre).join("; ")}.`:"",d.largas.length?`Más de 14 horas, posible sesión abierta: ${d.largas.map(a=>{const h=d.filas.find(x=>x.a===a).h;return `${nombre(a)} (${n1.format(h)} h)`}).join("; ")}.`:"",cero.length?`Sin ventas ni horas ese día: ${cero.map(nombre).join("; ")}.`:""].filter(Boolean);
     el("cx").innerHTML=av.length?`<div class="sub">${av.join("<br>")}</div>`:"";
@@ -763,7 +772,7 @@ const leer=u=>new Promise(ok=>{const s=document.createElement("script");s.src=u;
 function arrancar(){const hay=camps.some(ctl);
   menu(hay);
   document.getElementById("sub").textContent=hay?"Datos sin clientes · uso interno, con importes":"Datos sin clientes ni importes";
-  const h=location.hash.slice(1),a=window.ABRIR||{},pedida=Date.now()-a.cuando<120000?a.vista:"";
+  const h=window.WEB?window.WEB.ir||"":location.hash.slice(1),a=window.ABRIR||{},pedida=Date.now()-a.cuando<120000?a.vista:"";
   ir(["_h","_o","_d"].includes(h)||camps.includes(h.split("/")[0])?h:pedida||"_e")}
 /* cada minuto mira si hay un corte nuevo (lo pinta) o si termino otra vuelta de descargas (recarga) */
 const foto=()=>JSON.stringify([window.CORTES,window.CORTE_ESTADO]);
@@ -773,7 +782,7 @@ if(!window.WEB)setInterval(async()=>{const antes=foto(),mes=(window.ESTADO||{}).
   if(foto()!==antes&&(donde==="_e"||donde==="_h"||donde.endsWith("/hoy"))){const ab=document.querySelector(".corte details")?.open;ir(donde,true);if(ab)document.querySelector(".corte details").open=true}},60000);
 /* en la web no hay archivos que releer: pregunta al servidor si llegaron datos nuevos y repinta la misma vista */
 if(window.WEB)setInterval(()=>{if(document.hidden)return;google.script.run.withFailureHandler(()=>{}).withSuccessHandler(n=>{if(!n)return;
-  const d=JSON.parse(n.datos);window.WEB.sello=n.sello;for(const v of ["PANEL","CUADRE","CORTES","OBJETIVOS","CORTE_ESTADO","CONTROL","CONSUNTIVA"])window[v]=d[v]||{};window.ESTADO=d.ESTADO;
+  const d=JSON.parse(n.datos);window.WEB.sello=n.sello;for(const v of ["PANEL","CUADRE","CORTES","OBJETIVOS","CORTE_ESTADO","CONTROL","CONSUNTIVA","RICWEB"])window[v]=d[v]||{};window.ESTADO=d.ESTADO;
   situar();menu(camps.some(ctl));const ab=document.querySelector(".corte details")?.open;ir(camps.includes(donde.split("/")[0])||donde[0]==="_"?donde:"_e",true);
   const de=document.querySelector(".corte details");if(ab&&de)de.open=true}).novedades(window.WEB.sello)},120000);
 const cargas=window.RUTA_CONTROL&&location.protocol==="file:"?[...Object.values(CLAVE),...Object.values(CLAVE).map(k=>"CONSUNTIVA_"+k)].map(k=>leer(window.RUTA_CONTROL+k+".js")):[];

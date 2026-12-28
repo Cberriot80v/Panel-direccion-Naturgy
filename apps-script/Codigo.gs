@@ -1,5 +1,5 @@
 /**
- * PANEL NATURGY EN APPS SCRIPT - VERSION EQUIPO
+ * PANEL NATURGY EN APPS SCRIPT - VERSION EQUIPO 2
  * ============================
  *   Diseño  GitHub (apps-script/panel.html) --> este script lo recoge solo --> pagina web de Google
  *   Datos   Bot de Descargas (tu PC) --> doPost con clave --> se guardan comprimidos dentro de este script
@@ -15,6 +15,8 @@
  *
  *   Equipo (opcional, opcion W > E)  acceso "Cualquier usuario de tu empresa". La direccion sola abre el panel
  *   completo, con importes, para ver. Con ?v=<clave de campaña> abre solo el corte por hora de esa campaña.
+ *
+ *   RIC  lo escribe el dueño en el panel --> espera aqui, en ric|<campaña> --> el bot lo recoge por el buzon y lo borra.
  */
 const CLAVE_BOT = 'LA_PONE_EL_BOT';  // en GitHub se queda asi: la clave de verdad nunca se sube
 const PAGINA_EQUIPO = '';            // la pone el bot: copia de equipo.html, por si aun no esta en GitHub
@@ -46,7 +48,11 @@ function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents);
     if (CLAVE_BOT.length < 32 || typeof b.clave !== 'string' || !iguales_(b.clave, CLAVE_BOT)) return json_({ ok: false, error: 'clave' });
-    if (b.accion === 'probar') return json_({ ok: true, app: 'panel-naturgy', archivos: sellos_(true) });
+    if (b.accion === 'probar') {
+      if (b.ric === true) PropertiesService.getScriptProperties().setProperty('RIC_BOT', '1');   // este bot sabe recogerlo: el panel ya puede guardarlo aqui
+      return json_({ ok: true, app: 'panel-naturgy', archivos: sellos_(true), ric: conCerrojo_(ricEnEspera_) });
+    }
+    if (b.accion === 'ric_recogido') return json_(conCerrojo_(() => ricQuitar_(b.dias || {})));
     if (b.accion === 'quitar_importes') return json_(conCerrojo_(() => {
       borrar_(Object.keys(ARCHIVOS).filter(n => ARCHIVOS[n][2]));
       return { ok: true };
@@ -69,13 +75,57 @@ function guardar_(archivos) {
   });
 }
 
+/* ======================================================= RIC: el dueño lo escribe en el panel y el bot lo recoge */
+/** Desde el panel. cambios = {dia: importe, o null para quitarlo}; tras = momento del ultimo que ya conoce el panel. */
+function guardarRic(campana, cambios, tras) {
+  if (visita_() !== 'dueño') throw new Error('sin acceso');
+  if (!Object.prototype.hasOwnProperty.call(CAMPANAS, campana)) throw new Error('campaña desconocida');
+  const dias = Object.keys(cambios || {});
+  if (!dias.length || dias.length > 62) throw new Error('nada que guardar');
+  dias.forEach(d => {
+    const v = cambios[d];
+    if (!/^20\d\d-\d\d-\d\d$/.test(d) || !(v === null || (typeof v === 'number' && v > 0 && v < 1e8))) throw new Error('importe o día no válido');
+  });
+  return conCerrojo_(() => {
+    const g = ricEnEspera_()[campana] || {}, ahora = Date.now(), previo = Number(tras) < ahora + 864e5 ? Number(tras) : 0;
+    const t = Math.max(ahora, previo + 1, ...Object.keys(g).map(d => g[d].t + 1));   // siempre posterior: manda lo ultimo que se escribe
+    dias.forEach(d => { g[d] = { v: cambios[d], t: t }; });
+    ricPoner_(campana, g);
+    return g;
+  });
+}
+
+function ricEnEspera_() {
+  const s = PropertiesService.getScriptProperties(), out = {};
+  Object.keys(CAMPANAS).forEach(c => { const x = s.getProperty('ric|' + c); if (x) out[c] = JSON.parse(x); });
+  return out;
+}
+
+function ricPoner_(c, g) {
+  const s = PropertiesService.getScriptProperties();
+  if (Object.keys(g).length) s.setProperty('ric|' + c, JSON.stringify(g)); else s.deleteProperty('ric|' + c);
+}
+
+/** dias = {campaña: {dia: momento}} que ya estan en el Excel del bot. Lo que se cambio despues se queda esperando. */
+function ricQuitar_(dias) {
+  const r = ricEnEspera_();
+  Object.keys(r).forEach(c => {
+    Object.keys(r[c]).forEach(d => { if (dias[c] && dias[c][d] >= r[c][d].t) delete r[c][d]; });
+    ricPoner_(c, r[c]);
+  });
+  return { ok: true };
+}
+
 /* ======================================================= PANEL: la pagina */
 function doGet(e) {
   const v = e && e.parameter && e.parameter.v;
   if (v) return equipo_(String(v));
   const quien = visita_();
   if (!quien) return HtmlService.createHtmlOutput('<p style="font-family:sans-serif;padding:24px">Esta cuenta de Google no tiene acceso a este panel. Ábrelo en un navegador donde solo tengas tu cuenta de la empresa.</p>').setTitle('Panel Naturgy');
-  const d = datos_(quien !== 'invitado'), web = '<script>window.WEB=' + enHtml_(JSON.stringify({ sello: d.sello, lector: quien !== 'dueño' })) + ';Object.assign(window,' + enHtml_(d.json) + ');window.PANEL=window.PANEL||{};</script>';
+  const d = datos_(quien !== 'invitado'), web = '<script>window.WEB=' + enHtml_(JSON.stringify({
+    sello: d.sello, lector: quien !== 'dueño', ir: String(e && e.parameter && e.parameter.ir || ''),
+    ric: PropertiesService.getScriptProperties().getProperty('RIC_BOT') === '1'
+  })) + ';Object.assign(window,' + enHtml_(d.json) + ');window.PANEL=window.PANEL||{};</script>';
   const html = panel_().replace(/<!--DATOS-->[\s\S]*?<!--\/DATOS-->/, () => web);
   return HtmlService.createHtmlOutput(html).setTitle('Panel Naturgy').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
@@ -84,7 +134,9 @@ function doGet(e) {
 function novedades(sello) {
   const quien = visita_(), dueno = quien !== 'invitado';
   if (!quien) throw new Error('sin acceso');
-  if (selloTotal_(sellos_(dueno)) === sello) return null;
+  const s = sellos_(dueno);
+  if (dueno) s.ric = JSON.stringify(conCerrojo_(ricEnEspera_));
+  if (selloTotal_(s) === sello) return null;
   const d = datos_(dueno);
   return { sello: d.sello, datos: d.json };
 }
@@ -220,6 +272,10 @@ function datos_(dueno) {
     const j = abrir_(f[2]);
     if (a[1]) (partes[a[0]] = partes[a[0]] || []).push(JSON.stringify(a[1]) + ':' + j); else partes[a[0]] = j;
   });
+  if (dueno) {
+    s.ric = JSON.stringify(conCerrojo_(ricEnEspera_));
+    if (partes.CONSUNTIVA) partes.RICWEB = s.ric;
+  }
   const json = '{' + Object.keys(partes).map(v => JSON.stringify(v) + ':' + (Array.isArray(partes[v]) ? '{' + partes[v].join(',') + '}' : partes[v])).join(',') + '}';
   return { sello: selloTotal_(s), json: json };
 }
